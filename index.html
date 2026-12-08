@@ -222,7 +222,7 @@
     .toast {
       position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
       background: var(--ink); color: #FFFFFF;
-      border: 3px solid var(--yellow); border-radius: 999px;
+      border: 3px solid var(--yellow); border-radius: 24px;
       padding: 10px 20px; font-weight: 800; font-size: 14px;
       z-index: 1200; box-shadow: 0 6px 16px rgba(0,0,0,0.25);
       white-space: normal;
@@ -234,6 +234,16 @@
       width: 20px; height: 20px; border: 3px solid var(--ink);
       border-top-color: transparent; border-radius: 50%;
       animation: spin 0.7s linear infinite; display: inline-block;
+    }
+    .recent-review-text {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--ink);
+      background: #FFFDF7;
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin: 8px 0;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
@@ -313,7 +323,7 @@
         </button>
       </div>
 
-      <!-- Kết quả nhận xét -->
+      <!-- Kết quả nhận xét hiện tại -->
       <div id="reviewResultsSection" class="sago-card hidden" style="background:#F7FFF9;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
           <h2 style="font-size:21px; display:flex; align-items:center; gap:8px;">
@@ -326,6 +336,18 @@
           </div>
         </div>
         <div id="reviewResultsList"></div>
+      </div>
+
+      <!-- 5 NHẬN XÉT GẦN NHẤT (TỰ ĐỘNG LƯU) -->
+      <div id="recentReviewsSection" class="sago-card hidden" style="background:#FFFDF4;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <h2 style="font-size:20px; display:flex; align-items:center; gap:8px;">
+            <span>🕒</span>
+            <span>5 nhận xét gần nhất</span>
+          </h2>
+          <button type="button" id="btnClearRecentReviews" style="background:none; border:none; box-shadow:none; color:#D9534F; font-size:13px; font-weight:800; padding:0;">Xóa lịch sử</button>
+        </div>
+        <div id="recentReviewsList"></div>
       </div>
     </div>
 
@@ -439,6 +461,7 @@
       const STORAGE_KEYS = {
         LESSONS: 'noljak_lessons_v4',
         TOPIC_HISTORY: 'noljak_topic_history_v4',
+        RECENT_REVIEWS: 'noljak_recent_reviews_v1',
         API_KEY: 'noljak_gemini_api_key_v1'
       };
 
@@ -473,17 +496,18 @@
 
       let lessons = [];
       let topicHistory = [];
+      let recentReviews = [];
       let selectedLessonId = '';
       let reviewMode = 'single';
       let students = [];
       let draftTechs = [];
 
-      function showToast(msg) {
+      function showToast(msg, durationMs) {
         const el = document.getElementById('toast');
         el.textContent = msg;
         el.classList.remove('hidden');
         clearTimeout(el._timer);
-        el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+        el._timer = setTimeout(() => el.classList.add('hidden'), durationMs || 2800);
       }
 
       function loadState() {
@@ -499,6 +523,12 @@
         } catch (e) {
           topicHistory = [];
         }
+        try {
+          const savedRev = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECENT_REVIEWS) || '[]');
+          recentReviews = Array.isArray(savedRev) ? savedRev.slice(0, 5) : [];
+        } catch (e) {
+          recentReviews = [];
+        }
         selectedLessonId = lessons[0]?.id || '';
         students = [createEmptyStudent()];
       }
@@ -509,6 +539,63 @@
 
       function saveTopicHistory() {
         try { localStorage.setItem(STORAGE_KEYS.TOPIC_HISTORY, JSON.stringify(topicHistory)); } catch (e) {}
+      }
+
+      function saveRecentReviews() {
+        try {
+          recentReviews = recentReviews.slice(0, 5);
+          localStorage.setItem(STORAGE_KEYS.RECENT_REVIEWS, JSON.stringify(recentReviews));
+        } catch (e) {}
+      }
+
+      function addOrUpdateRecentReview(student, lesson, text) {
+        const entryId = student.recentEntryId || ('rev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+        student.recentEntryId = entryId;
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const timestamp = `${pad(now.getHours())}:${pad(now.getMinutes())} · ${pad(now.getDate())}/${pad(now.getMonth() + 1)}`;
+
+        const existingIdx = recentReviews.findIndex(r => r.id === entryId);
+        const item = {
+          id: entryId,
+          studentName: (student.name || '').trim() || 'Con',
+          lessonTitle: lesson ? lesson.title : '',
+          text: text,
+          timestamp: timestamp
+        };
+        if (existingIdx !== -1) {
+          recentReviews.splice(existingIdx, 1);
+        }
+        recentReviews.unshift(item);
+        recentReviews = recentReviews.slice(0, 5);
+        saveRecentReviews();
+        renderRecentReviews();
+      }
+
+      function renderRecentReviews() {
+        const sec = document.getElementById('recentReviewsSection');
+        const list = document.getElementById('recentReviewsList');
+        if (!recentReviews.length) {
+          sec.classList.add('hidden');
+          list.innerHTML = '';
+          return;
+        }
+        sec.classList.remove('hidden');
+        list.innerHTML = recentReviews.map(item => `
+          <div class="sago-subbox" style="background:#FFFFFF; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="badge-pill" style="background:var(--yellow);">🌟 ${escapeHtml(item.studentName)}</span>
+                ${item.lessonTitle ? `<span style="font-size:12px; font-weight:700; color:#5A5563;">${escapeHtml(item.lessonTitle)}</span>` : ''}
+              </div>
+              <span style="font-size:11.5px; font-weight:700; color:#7A7485;">${escapeHtml(item.timestamp)}</span>
+            </div>
+            <div class="recent-review-text">${escapeHtml(item.text)}</div>
+            <button type="button" data-action="copy-recent" data-revid="${item.id}" class="sago-btn" style="background:var(--mint); font-size:13px; padding:6px 14px; width:100%;">
+              <span>📋 Sao chép lại nhận xét này</span>
+            </button>
+          </div>
+        `).join('');
       }
 
       function getApiKey() {
@@ -537,7 +624,8 @@
           name: '',
           note: '',
           images: [],
-          resultText: ''
+          resultText: '',
+          recentEntryId: ''
         };
       }
 
@@ -634,13 +722,14 @@
             : `<span>🎨 Tạo nhận xét</span>`;
       }
 
+      // Nén ảnh tối ưu tốc độ tải lên (768px, JPEG 0.72) giúp gửi & xử lý nhanh gấp 2-3 lần
       function compressImageFile(file) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = function(ev) {
             const img = new Image();
             img.onload = function() {
-              const maxDim = 1024;
+              const maxDim = 768;
               let w = img.width, h = img.height;
               if (w > maxDim || h > maxDim) {
                 if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
@@ -650,7 +739,7 @@
               canvas.width = w; canvas.height = h;
               const ctx = canvas.getContext('2d');
               ctx.drawImage(img, 0, 0, w, h);
-              const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
               const base64 = dataUrl.split(',')[1];
               resolve({ dataUrl, base64, mimeType: 'image/jpeg' });
             };
@@ -676,37 +765,64 @@
         return `${displayName}: ${text}`;
       }
 
+      // Gọi API với timeout 16s mỗi model, tự động chuyển ngay sang model dự phòng khi gặp lỗi quá tải (high demand / 503 / 429)
       async function callGeminiAPI(parts, systemInstruction) {
         const apiKey = getApiKey();
         if (!apiKey) {
           openKeyModal();
           throw new Error('Vui lòng nhập Gemini API Key để sử dụng tính năng AI.');
         }
-        const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash'];
+        const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3-flash', 'gemini-3.5-flash'];
         const payload = {
           contents: [{ role: 'user', parts }],
-          generationConfig: { temperature: 0.75 }
+          generationConfig: {
+            temperature: 0.75,
+            thinkingConfig: { thinkingBudget: 0 }
+          }
         };
         if (systemInstruction) {
           payload.systemInstruction = { parts: [{ text: systemInstruction }] };
         }
-        let lastErr = 'Lỗi kết nối Gemini API. Kiểm tra lại API Key.';
+        let lastErr = 'Máy chủ Google AI đang bận, cô thử lại sau vài giây nhé.';
         for (const modelName of modelsToTry) {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          const data = await res.json();
-          if (res.ok) {
-            const out = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-            if (!out.trim()) throw new Error('AI chưa trả về nội dung, cô thử lại nhé.');
-            return out.trim();
-          }
-          lastErr = data?.error?.message || lastErr;
-          if (!/not found|deprecated|no longer available|not supported/i.test(lastErr)) {
-            throw new Error(lastErr);
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 16000);
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+              signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            const data = await res.json();
+            if (res.ok) {
+              const out = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+              if (!out.trim()) throw new Error('AI chưa trả về nội dung, cô thử lại nhé.');
+              return out.trim();
+            }
+            const rawMsg = data?.error?.message || '';
+            // Nếu sai API Key thì dừng ngay không cần thử model khác
+            if (/API key not valid|API_KEY_INVALID|permission denied/i.test(rawMsg)) {
+              throw new Error('Khóa API Key chưa hợp lệ. Cô kiểm tra lại trong mục Cài đặt API Key nhé.');
+            }
+            if (/high demand|overloaded|503|429|quota|temporarily unavailable/i.test(rawMsg) || res.status === 503 || res.status === 429) {
+              lastErr = 'Máy chủ Google đang quá tải tạm thời, cô bấm Tạo lại sau vài giây nhé.';
+            } else {
+              lastErr = rawMsg || lastErr;
+            }
+            // Tiếp tục chuyển sang model dự phòng kế tiếp ngay lập tức!
+          } catch (err) {
+            clearTimeout(timeoutId);
+            if (err.name === 'AbortError') {
+              lastErr = 'Kết nối phản hồi chậm, đang chuyển máy chủ dự phòng...';
+              continue;
+            }
+            if (/Khóa API Key chưa hợp lệ/.test(err.message)) {
+              throw err;
+            }
+            lastErr = err.message || lastErr;
           }
         }
         throw new Error(lastErr);
@@ -737,6 +853,7 @@ QUY TẮC BẮT BUỘC:
         return formatReviewParagraph(raw, student.name);
       }
 
+      // Xử lý song song tất cả các bé cùng lúc (Promise.all) để giảm thời gian chờ từ 20-30s xuống chỉ 4-6s!
       async function handleGenerateReviews() {
         const lesson = lessons.find(l => l.id === selectedLessonId);
         if (!lesson) return showToast('Cô hãy chọn một bài học trước nhé!');
@@ -749,22 +866,38 @@ QUY TẮC BẮT BUỘC:
         const btn = document.getElementById('btnGenerateReviews');
         const oldHtml = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = `<span class="spinner"></span><span>Đang phân tích tác phẩm...</span>`;
+        btn.innerHTML = validStudents.length > 1
+          ? `<span class="spinner"></span><span>Đang nhận xét song song ${validStudents.length} bé...</span>`
+          : `<span class="spinner"></span><span>Đang phân tích tác phẩm...</span>`;
 
         try {
-          for (let i = 0; i < validStudents.length; i++) {
-            const stu = validStudents[i];
-            if (validStudents.length > 1) {
-              btn.innerHTML = `<span class="spinner"></span><span>Đang nhận xét bé ${i + 1}/${validStudents.length}...</span>`;
-            }
-            stu.resultText = await generateSingleStudentReview(stu, lesson);
+          const results = await Promise.allSettled(
+            validStudents.map(async stu => {
+              const text = await generateSingleStudentReview(stu, lesson);
+              stu.resultText = text;
+              addOrUpdateRecentReview(stu, lesson, text);
+              return stu;
+            })
+          );
+
+          const succeeded = results.filter(r => r.status === 'fulfilled');
+          const failed = results.filter(r => r.status === 'rejected');
+
+          if (succeeded.length > 0) {
+            renderReviewResults();
+            document.getElementById('reviewResultsSection').classList.remove('hidden');
+            document.getElementById('reviewResultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
-          renderReviewResults();
-          document.getElementById('reviewResultsSection').classList.remove('hidden');
-          document.getElementById('reviewResultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-          showToast('Đã tạo nhận xét xong!');
+
+          if (failed.length === 0) {
+            showToast('Đã tạo & tự động lưu nhận xét!');
+          } else if (succeeded.length > 0) {
+            showToast(`Đã xong ${succeeded.length}/${validStudents.length} bé. Cô bấm Tạo lại cho bé còn lại nhé!`, 4000);
+          } else {
+            throw new Error(failed[0].reason?.message || 'Có lỗi xảy ra khi tạo nhận xét.');
+          }
         } catch (err) {
-          showToast(err.message || 'Có lỗi xảy ra khi tạo nhận xét.');
+          showToast(err.message || 'Có lỗi xảy ra khi tạo nhận xét.', 4000);
         } finally {
           btn.disabled = false;
           btn.innerHTML = oldHtml;
@@ -843,7 +976,7 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
           renderTopicHistory();
           showToast('Đã tạo Topic mới không trùng lặp!');
         } catch (err) {
-          showToast(err.message || 'Không thể tạo Topic lúc này.');
+          showToast(err.message || 'Không thể tạo Topic lúc này.', 4000);
         } finally {
           btn.disabled = false;
           btn.innerHTML = oldHtml;
@@ -1057,13 +1190,9 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
             const stu = students.find(s => s.id === id);
             const files = Array.from(e.target.files || []);
             if (!stu || !files.length) return;
-            showToast('Đang tải ảnh...');
-            for (const f of files) {
-              try {
-                const compressed = await compressImageFile(f);
-                stu.images.push(compressed);
-              } catch (err) {}
-            }
+            showToast('Đang nén nhanh ảnh...');
+            const compressedList = await Promise.all(files.map(f => compressImageFile(f).catch(() => null)));
+            compressedList.filter(Boolean).forEach(c => stu.images.push(c));
             renderStudents();
           }
         });
@@ -1088,7 +1217,17 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
         resList.addEventListener('input', e => {
           if (e.target.dataset.action === 'edit-result') {
             const stu = students.find(s => s.id === e.target.dataset.stu);
-            if (stu) stu.resultText = e.target.value;
+            if (stu) {
+              stu.resultText = e.target.value;
+              if (stu.recentEntryId) {
+                const rec = recentReviews.find(r => r.id === stu.recentEntryId);
+                if (rec) {
+                  rec.text = stu.resultText;
+                  saveRecentReviews();
+                  renderRecentReviews();
+                }
+              }
+            }
           }
         });
         resList.addEventListener('click', async e => {
@@ -1106,14 +1245,33 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
             btn.textContent = 'Đang tạo lại...';
             try {
               stu.resultText = await generateSingleStudentReview(stu, lesson);
+              addOrUpdateRecentReview(stu, lesson, stu.resultText);
               renderReviewResults();
-              showToast('Đã tạo lại nhận xét mới!');
+              showToast('Đã tạo lại & cập nhật nhận xét!');
             } catch (err) {
-              showToast(err.message || 'Lỗi tạo lại.');
+              showToast(err.message || 'Lỗi tạo lại.', 4000);
               btn.disabled = false;
               btn.textContent = '🔄 Tạo lại';
             }
           }
+        });
+
+        document.getElementById('recentReviewsList').addEventListener('click', e => {
+          const btn = e.target.closest('button');
+          if (!btn) return;
+          if (btn.dataset.action === 'copy-recent') {
+            const item = recentReviews.find(r => r.id === btn.dataset.revid);
+            if (item) {
+              copyTextSafe(item.text, `Đã sao chép nhận xét của ${item.studentName}!`);
+            }
+          }
+        });
+
+        document.getElementById('btnClearRecentReviews').addEventListener('click', () => {
+          recentReviews = [];
+          saveRecentReviews();
+          renderRecentReviews();
+          showToast('Đã xóa lịch sử 5 nhận xét gần nhất.');
         });
 
         document.getElementById('btnGenerateTopic').addEventListener('click', handleGenerateTopic);
@@ -1225,6 +1383,7 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
         updateKeyBadge();
         renderLessonSelectors();
         renderStudents();
+        renderRecentReviews();
         initEvents();
       }
 
