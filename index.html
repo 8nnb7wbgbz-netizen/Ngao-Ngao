@@ -471,7 +471,7 @@
       let lessons = [];
       let topicHistory = [];
       let selectedLessonId = '';
-      let reviewMode = 'single'; // 'single' | 'multi'
+      let reviewMode = 'single';
       let students = [];
       let draftTechs = [];
 
@@ -533,12 +533,11 @@
           id: 'stu-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
           name: '',
           note: '',
-          images: [], // { dataUrl, base64, mimeType }
+          images: [],
           resultText: ''
         };
       }
 
-      // Navigation
       function switchTab(tab) {
         const views = { review: 'viewReview', topic: 'viewTopic', curriculum: 'viewCurriculum' };
         const btns = { review: 'tabBtnReview', topic: 'tabBtnTopic', curriculum: 'tabBtnCurriculum' };
@@ -553,7 +552,6 @@
         if (tab === 'topic') renderTopicHistory();
       }
 
-      // Render lesson selectors
       function renderLessonSelectors() {
         const revSel = document.getElementById('reviewLessonSelect');
         const topSel = document.getElementById('topicLessonSelect');
@@ -584,7 +582,6 @@
         topPrev.innerHTML = html;
       }
 
-      // Students rendering
       function renderStudents() {
         const container = document.getElementById('studentsContainer');
         const listToRender = reviewMode === 'single' ? [students[0]] : students;
@@ -634,7 +631,6 @@
             : `<span>🎨 Tạo nhận xét</span>`;
       }
 
-      // Compress image helper
       function compressImageFile(file) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -663,17 +659,13 @@
         });
       }
 
-      // Normalize review text strictly as requested
       function formatReviewParagraph(rawText, studentName) {
         const displayName = (studentName || '').trim() || 'Con';
-        let text = (rawText || '').replace(/?
-+/g, ' ').replace(/\s+/g, ' ').trim();
+        let text = (rawText || '').replace(/\r?\n+/g, ' ').replace(/\s+/g, ' ').trim();
         text = text.replace(/^["'“”]+|["'“”]+$/g, '').trim();
-        // Remove leading name/greeting if AI included it
         text = text.replace(/^(chào ba mẹ[^.!?]*[.!?]\s*)/i, '');
-        text = text.replace(new RegExp('^' + escapeRegExp(displayName) + '\s*:\s*', 'i'), '');
+        text = text.replace(new RegExp('^' + escapeRegExp(displayName) + '\\s*:\\s*', 'i'), '');
         text = text.replace(/^con\s*:\s*/i, '');
-        // Remove dry lesson code/name phrasing if present in opening sentence
         text = text.replace(/\s*thông qua bài học[^.,!?]*/gi, '');
         if (!/^(trong buổi học hôm nay|hôm nay)/i.test(text)) {
           text = 'Trong buổi học hôm nay con ' + text.charAt(0).toLowerCase() + text.slice(1);
@@ -797,7 +789,6 @@ QUY TẮC BẮT BUỘC:
         showToast('Đã làm mới để nhận xét đợt mới!');
       }
 
-      // Topic generation
       async function handleGenerateTopic() {
         const lesson = lessons.find(l => l.id === selectedLessonId);
         if (!lesson) return showToast('Cô hãy chọn một bài học!');
@@ -830,12 +821,9 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
         try {
           let raw = await callGeminiAPI([{ text: userPrompt }], sysPrompt);
           raw = raw.replace(/^#+\s*/gm, '').replace(/\*\*/g, '').trim();
-          const lines = raw.split(/
-+/).map(l => l.trim()).filter(Boolean);
+          const lines = raw.split(/\n+/).map(l => l.trim()).filter(Boolean);
           const generatedTitle = lines[0] || lesson.title;
-          const formatted = lines.join('
-
-');
+          const formatted = lines.join('\n\n');
 
           document.getElementById('topicResultText').value = formatted;
           document.getElementById('topicOutputBox').classList.remove('hidden');
@@ -865,7 +853,6 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
         ).join('');
       }
 
-      // Curriculum management
       function renderCurriculumList() {
         const container = document.getElementById('curriculumList');
         container.innerHTML = lessons.map(lesson => {
@@ -954,7 +941,6 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
         document.getElementById('lessonFormBox').classList.add('hidden');
       }
 
-      // API Key Modal
       function openKeyModal() {
         document.getElementById('apiKeyInput').value = getApiKey();
         document.getElementById('apiKeyInput').type = 'password';
@@ -966,7 +952,6 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
         document.getElementById('apiKeyModal').classList.add('hidden');
       }
 
-      // Clipboard helper
       async function copyTextSafe(text, successMsg) {
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -992,10 +977,9 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
         return escapeHtml(str).replace(/'/g, '&#39;');
       }
       function escapeRegExp(str) {
-        return str.replace(/[.*+?^${}()|[\]\]/g, '\$&');
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       }
 
-      // Event listeners setup
       function initEvents() {
         document.getElementById('tabBtnReview').addEventListener('click', () => switchTab('review'));
         document.getElementById('tabBtnTopic').addEventListener('click', () => switchTab('topic'));
@@ -1043,13 +1027,10 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
 
         document.getElementById('btnCopyAllReviews').addEventListener('click', () => {
           const activeList = (reviewMode === 'single' ? [students[0]] : students).filter(s => s.resultText);
-          const combined = activeList.map(s => s.resultText.trim()).join('
-
-');
+          const combined = activeList.map(s => s.resultText.trim()).join('\n\n');
           copyTextSafe(combined, 'Đã sao chép nhận xét của cả lớp!');
         });
 
-        // Delegated events inside studentsContainer
         const stuContainer = document.getElementById('studentsContainer');
         stuContainer.addEventListener('input', e => {
           const act = e.target.dataset.action;
@@ -1093,7 +1074,6 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
           }
         });
 
-        // Delegated events inside reviewResultsList
         const resList = document.getElementById('reviewResultsList');
         resList.addEventListener('input', e => {
           if (e.target.dataset.action === 'edit-result') {
@@ -1126,7 +1106,6 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
           }
         });
 
-        // Topic events
         document.getElementById('btnGenerateTopic').addEventListener('click', handleGenerateTopic);
         document.getElementById('btnCopyTopic').addEventListener('click', () => {
           copyTextSafe(document.getElementById('topicResultText').value, 'Đã sao chép Topic!');
@@ -1138,7 +1117,6 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
           showToast('Đã xóa lịch sử Topic cũ.');
         });
 
-        // Curriculum events
         document.getElementById('btnToggleLessonForm').addEventListener('click', () => openLessonForm(null));
         document.getElementById('btnCancelLessonForm').addEventListener('click', () => {
           document.getElementById('lessonFormBox').classList.add('hidden');
@@ -1202,7 +1180,6 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
           }
         });
 
-        // API Key Modal events
         document.getElementById('btnOpenKeyModal').addEventListener('click', openKeyModal);
         document.getElementById('btnCloseKeyModal').addEventListener('click', closeKeyModal);
         document.getElementById('btnToggleKeyVisibility').addEventListener('click', () => {
@@ -1226,7 +1203,6 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
           showToast('Đã xóa Khóa API khỏi thiết bị.');
         });
 
-        // Prevent stuck zoom on mobile blur
         document.addEventListener('focusout', () => {
           setTimeout(() => {
             window.scrollTo(window.scrollX, window.scrollY);
