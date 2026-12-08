@@ -759,6 +759,8 @@
         text = text.replace(new RegExp('^' + escapeRegExp(displayName) + '\\s*:\\s*', 'i'), '');
         text = text.replace(/^con\s*:\s*/i, '');
         text = text.replace(/\s*thông qua bài học[^.,!?]*/gi, '');
+        text = text.replace(/^(Trong buổi học hôm nay con)\s+trong buổi học hôm (?:nay|nhau) con\b/i, '$1');
+        text = text.replace(/^Trong buổi học hôm nhau con\b/i, 'Trong buổi học hôm nay con');
         if (!/^(trong buổi học hôm nay|hôm nay)/i.test(text)) {
           text = 'Trong buổi học hôm nay con ' + text.charAt(0).toLowerCase() + text.slice(1);
         }
@@ -833,9 +835,11 @@
 QUY TẮC BẮT BUỘC:
 1. Xưng là "cô", gọi học sinh là "con".
 2. Viết thành MỘT ĐOẠN VĂN LIỀN MẠCH DUY NHẤT, tuyệt đối KHÔNG xuống dòng, KHÔNG gạch đầu dòng, KHÔNG có câu chào phụ huynh mở đầu.
-3. Mở đầu bằng cụm "Trong buổi học hôm nay con..." (KHÔNG nhắc tên hay mã bài học một cách khô cứng như "thông qua bài học A2", hãy lồng ghép tự nhiên chủ đề bài học vào câu chuyện sáng tạo của con).
-4. Giọng văn kể chuyện khách quan, chân thành, khích lệ: mô tả cụ thể khả năng quan sát, ý tưởng câu chuyện riêng, cách sắp xếp bố cục, phối hợp màu sắc và các kỹ thuật thủ công/vẽ có trong ảnh (như phẩy cọ, chấm màu, cắt dán, tạo hình 3D...). Tránh các cụm từ sáo rỗng, phô trương như "Cô rất ấn tượng với...".
-5. Kết đoạn bằng lời động viên nhẹ nhàng giúp con duy trì thói quen quan sát và sáng tạo trong các buổi học tới.`;
+3. Mở đầu tự nhiên bằng cụm "Trong buổi học hôm nay con..." (KHÔNG lặp từ, KHÔNG nhắc tên hay mã bài học khô cứng như "thông qua bài học A2", hãy lồng ghép tự nhiên chủ đề bài học vào câu chuyện sáng tạo của con).
+4. QUAN SÁT CHÍNH XÁC HÌNH ẢNH THỰC TẾ:
+   - Phân biệt rõ đâu là phôi/hình in sẵn trên giấy (ví dụ: khung kính lúp in sẵn) và đâu là phần con tự vẽ, tô màu hoặc cắt dán thêm bên trong/xung quanh. Không viết nhầm rằng con tự vẽ phần hình in sẵn.
+   - Nhìn kỹ vị trí các chi tiết trang trí trên sản phẩm thủ công 3D (ví dụ: ngôi sao, trái tim dán trên phần kính màu hay trên viền kính) — chỉ mô tả đúng vị trí nhìn thấy trong ảnh, tuyệt đối không suy đoán sai.
+5. Giọng văn kể chuyện tự nhiên, khách quan, chân thành: dùng ngôi kể trực tiếp về hành trình sáng tạo của con ("Con đã quan sát...", "Trên trang giấy, con khéo léo kết hợp..."), hạn chế lặp cụm từ "Cô thấy con..." và tránh lời khen sáo rỗng ("Cô rất ấn tượng với...", "đôi mắt tinh anh"). Kết đoạn tự nhiên, nhẹ nhàng khi hoàn tất ý nhận xét (có thể kết bằng lời động viên ngắn gọn, gần gũi với lớp mỹ thuật sáng tạo Noljak hoặc khép lại trọn vẹn ở thành quả của con).`;
 
         const userPrompt = `Thông tin buổi học mỹ thuật sáng tạo Noljak:
 - Tên bé: ${student.name.trim() || 'Con'}
