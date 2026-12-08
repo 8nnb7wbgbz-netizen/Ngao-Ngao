@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trợ lý Ngao Ngao - Trợ giảng siêu cấp</title>
+  <meta name="theme-color" content="#FFD23F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Ngao Ngao" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FFFDF7;
+      --ink: #2D2A32;
+      --yellow: #FFD23F;
+      --orange: #FF9F1C;
+      --coral: #FF5964;
+      --teal: #2EC4B6;
+      --green: #4CC355;
+      --blue: #3A86FF;
+      --cream: #FFF8E7;
+      --mint: #E8F8F5;
+      --soft-blue: #EEF5FF;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      width: 100%;
+      -webkit-text-size-adjust: 100%;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Baloo 2', cursive, sans-serif;
+      margin: 0;
+    }
+    input, textarea, select {
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px !important;
+      line-height: 1.45;
+      color: var(--ink);
+      background: #FFFFFF;
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      padding: 12px 14px;
+      width: 100%;
+      outline: none;
+      transition: background-color 0.15s;
+    }
+    input:focus, textarea:focus, select:focus {
+      background: #FFFDF4;
+      box-shadow: 0 0 0 3px rgba(255, 210, 63, 0.55);
+    }
+    textarea { resize: vertical; }
+    button {
+      font-family: 'Baloo 2', cursive, sans-serif;
+      cursor: pointer;
+      border: 3px solid var(--ink);
+      color: var(--ink);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    button:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--ink) !important;
+    }
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px 14px 48px;
+    }
+    .sago-card {
+      background: #FFFFFF;
+      border: 3.5px solid var(--ink);
+      border-radius: 28px;
+      box-shadow: 0 6px 0 var(--ink);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .sago-subbox {
+      background: var(--cream);
+      border: 3px solid var(--ink);
+      border-radius: 22px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .sago-btn {
+      border-radius: 999px;
+      box-shadow: 0 4px 0 var(--ink);
+      font-weight: 800;
+      font-size: 16px;
+      padding: 10px 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .sago-btn-lg {
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 18px;
+      box-shadow: 0 5px 0 var(--ink);
+    }
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .nav-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .nav-btn {
+      border-radius: 20px;
+      padding: 11px 6px;
+      font-size: 15px;
+      font-weight: 800;
+      background: #FFFFFF;
+      box-shadow: 0 4px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-btn.active-review { background: var(--yellow); }
+    .nav-btn.active-topic { background: var(--teal); color: #FFFFFF; }
+    .nav-btn.active-curriculum { background: var(--orange); }
+    .hidden { display: none !important; }
+    .mode-switch {
+      display: inline-flex;
+      background: #FFFFFF;
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .mode-opt {
+      border: none;
+      box-shadow: none !important;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      background: transparent;
+    }
+    .mode-opt.active {
+      background: var(--yellow);
+      border: 2.5px solid var(--ink);
+    }
+    .upload-zone {
+      border: 3px dashed var(--ink);
+      background: #FFFFFF;
+      border-radius: 20px;
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .photo-item {
+      position: relative;
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      overflow: hidden;
+      aspect-ratio: 1 / 1;
+      background: #f3f4f6;
+    }
+    .photo-item img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .photo-tag {
+      position: absolute; bottom: 4px; left: 4px;
+      background: var(--yellow); border: 2px solid var(--ink);
+      border-radius: 999px; padding: 1px 7px;
+      font-size: 11px; font-weight: 800;
+    }
+    .photo-del {
+      position: absolute; top: 4px; right: 4px;
+      width: 24px; height: 24px; padding: 0;
+      border-radius: 50%; background: var(--coral); color: #fff;
+      font-size: 13px; border: 2px solid var(--ink); box-shadow: none;
+    }
+    .tech-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #FFFFFF; border: 2px solid var(--ink);
+      border-radius: 999px; padding: 3px 10px;
+      font-size: 12px; font-weight: 800; margin: 2px;
+    }
+    .quick-tag {
+      background: #FFFDF7; border: 2px solid var(--ink);
+      border-radius: 999px; padding: 4px 10px;
+      font-size: 12px; font-weight: 700; box-shadow: 0 2px 0 var(--ink);
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(45, 42, 50, 0.55);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 999;
+    }
+    .modal-box {
+      background: #FFFFFF; border: 3.5px solid var(--ink);
+      border-radius: 28px; box-shadow: 0 8px 0 var(--ink);
+      max-width: 460px; width: 100%; padding: 20px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: var(--ink); color: #FFFFFF;
+      border: 3px solid var(--yellow); border-radius: 999px;
+      padding: 10px 20px; font-weight: 800; font-size: 14px;
+      z-index: 1200; box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+      white-space: nowrap;
+    }
+    .spinner {
+      width: 20px; height: 20px; border: 3px solid var(--ink);
+      border-top-color: transparent; border-radius: 50%;
+      animation: spin 0.7s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <div class="sago-card" style="background: linear-gradient(135deg, #FFFDF7 0%, #FFF5D6 100%);">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <img src="./icon-512.png" alt="Trợ lý Ngao Ngao" style="width:68px; height:68px; border-radius:20px; border:3px solid var(--ink); box-shadow:0 4px 0 var(--ink); flex-shrink:0;" />
+        <div style="flex:1; min-width:0;">
+          <h1 style="font-size:24px; line-height:1.15; color:var(--ink);">Trợ lý Ngao Ngao</h1>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
+            <span class="badge-pill" style="background:var(--yellow);">✨ trợ giảng siêu cấp</span>
+            <button type="button" id="btnOpenKeyModal" class="badge-pill" style="background:#FFE8A3; cursor:pointer;">🔑 Cài đặt API Key</button>
+          </div>
+          <p style="margin:6px 0 0; font-size:13px; font-weight:700; color:#5A5563;">Nhận xét gửi phụ huynh & viết Topic chuẩn giáo trình mỹ thuật sáng tạo Noljak</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 NAVIGATION TABS -->
+    <div class="nav-grid">
+      <button type="button" id="tabBtnReview" class="nav-btn active-review">
+        <span style="font-size:20px;">🎨</span>
+        <span>Nhận xét</span>
+      </button>
+      <button type="button" id="tabBtnTopic" class="nav-btn">
+        <span style="font-size:20px;">✍️</span>
+        <span>Viết Topic</span>
+      </button>
+      <button type="button" id="tabBtnCurriculum" class="nav-btn">
+        <span style="font-size:20px;">📚</span>
+        <span>Giáo trình (<span id="currCountBadge">4</span>)</span>
+      </button>
+    </div>
+
+    <!-- WINDOW 1: NHẬN XÉT -->
+    <div id="viewReview">
+      <div class="sago-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+          <h2 style="font-size:21px; display:flex; align-items:center; gap:8px;">
+            <span style="background:var(--teal); color:#fff; border:2.5px solid var(--ink); border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px;">1</span>
+            Nhận xét bài làm
+          </h2>
+          <button type="button" id="btnResetReviewTop" class="sago-btn" style="background:#FFF0F3; font-size:13px; padding:6px 12px;">🔄 Nhận xét mới</button>
+        </div>
+
+        <!-- Chọn bài học -->
+        <div class="sago-subbox">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <label style="font-weight:800; font-size:15px;">Bài học</label>
+            <button type="button" id="btnQuickAddLesson" style="background:none; border:none; box-shadow:none; color:#D9534F; font-weight:800; font-size:13px; padding:0;">+ Thêm bài mới</button>
+          </div>
+          <select id="reviewLessonSelect"></select>
+          <div id="selectedLessonPreview" style="margin-top:10px; font-size:13px; color:#4A4552; line-height:1.45;"></div>
+        </div>
+
+        <!-- Chế độ 1 bé / Nhiều bé -->
+        <div class="sago-subbox" style="background:var(--mint); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <span style="font-weight:800; font-size:14px;">Chế độ lớp học:</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="mode-switch">
+              <button type="button" id="modeSingleBtn" class="mode-opt active">1 Bé</button>
+              <button type="button" id="modeMultiBtn" class="mode-opt">Nhiều bé</button>
+            </div>
+            <button type="button" id="btnAddStudent" class="sago-btn hidden" style="background:var(--yellow); font-size:13px; padding:6px 12px;">+ Thêm bé</button>
+          </div>
+        </div>
+
+        <!-- Danh sách thẻ học sinh -->
+        <div id="studentsContainer"></div>
+
+        <!-- Nút tạo nhận xét duy nhất -->
+        <button type="button" id="btnGenerateReviews" class="sago-btn sago-btn-lg" style="background:var(--orange); margin-top:6px;">
+          <span>🎨 Tạo nhận xét</span>
+        </button>
+      </div>
+
+      <!-- Kết quả nhận xét -->
+      <div id="reviewResultsSection" class="sago-card hidden" style="background:#F7FFF9;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+          <h2 style="font-size:21px; display:flex; align-items:center; gap:8px;">
+            <span style="background:var(--green); color:#fff; border:2.5px solid var(--ink); border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px;">2</span>
+            Kết quả nhận xét
+          </h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="btnCopyAllReviews" class="sago-btn hidden" style="background:var(--yellow); font-size:13px; padding:6px 12px;">📋 Sao chép tất cả</button>
+            <button type="button" id="btnResetReviewBottom" class="sago-btn" style="background:#FFF0F3; font-size:13px; padding:6px 12px;">🔄 Nhận xét mới</button>
+          </div>
+        </div>
+        <div id="reviewResultsList"></div>
+      </div>
+    </div>
+
+    <!-- WINDOW 2: VIẾT TOPIC -->
+    <div id="viewTopic" class="hidden">
+      <div class="sago-card">
+        <h2 style="font-size:21px; margin-bottom:12px;">✍️ Viết Topic đăng Website Noljak</h2>
+        <div class="sago-subbox" style="background:var(--soft-blue);">
+          <label style="font-weight:800; font-size:15px; display:block; margin-bottom:6px;">Chọn bài học trong giáo trình</label>
+          <select id="topicLessonSelect"></select>
+          <div id="topicLessonInfo" style="margin-top:8px; font-size:13px; color:#4A4552;"></div>
+
+          <label style="font-weight:800; font-size:14px; display:block; margin:12px 0 6px;">Điểm nhấn / Hoạt động nổi bật tại lớp (tùy chọn)</label>
+          <input type="text" id="topicExtraNote" placeholder="VD: Các bé hào hứng làm đèn cừu phát sáng, sáng tạo bối cảnh bãi biển..." />
+        </div>
+
+        <button type="button" id="btnGenerateTopic" class="sago-btn sago-btn-lg" style="background:var(--teal); color:#FFFFFF;">
+          <span>✨ Tạo Topic mới (Không trùng bài cũ)</span>
+        </button>
+
+        <div id="topicOutputBox" class="hidden" style="margin-top:16px;">
+          <label style="font-weight:800; font-size:14px; display:block; margin-bottom:6px;">Nội dung Topic (có thể chỉnh sửa trực tiếp):</label>
+          <textarea id="topicResultText" rows="12"></textarea>
+          <button type="button" id="btnCopyTopic" class="sago-btn sago-btn-lg" style="background:var(--green); color:#FFFFFF; margin-top:10px;">
+            <span>📋 Sao chép Topic</span>
+          </button>
+        </div>
+
+        <div id="topicHistorySection" class="hidden" style="margin-top:18px; border-top:2.5px dashed var(--ink); padding-top:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-weight:800; font-size:14px;">🗂️ Các tiêu đề Topic đã viết (tự động tránh trùng):</span>
+            <button type="button" id="btnClearTopicHistory" style="background:none; border:none; box-shadow:none; color:#D9534F; font-size:12px; font-weight:800;">Xóa lịch sử</button>
+          </div>
+          <ul id="topicHistoryList" style="margin:0; padding-left:18px; font-size:13px; color:#5A5563;"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- WINDOW 3: GIÁO TRÌNH -->
+    <div id="viewCurriculum" class="hidden">
+      <div class="sago-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+          <h2 style="font-size:21px;">📚 Quản lý Giáo trình Noljak</h2>
+          <button type="button" id="btnToggleLessonForm" class="sago-btn" style="background:var(--yellow); font-size:14px; padding:7px 14px;">+ Thêm bài học</button>
+        </div>
+
+        <!-- Form thêm / sửa bài học -->
+        <div id="lessonFormBox" class="sago-subbox hidden" style="background:#FFF8E7;">
+          <h3 id="lessonFormTitle" style="font-size:18px; margin-bottom:10px;">Thêm bài học mới</h3>
+          <input type="hidden" id="editingLessonId" />
+          <div style="margin-bottom:10px;">
+            <label style="font-weight:800; font-size:14px; display:block; margin-bottom:4px;">Tên bài học *</label>
+            <input type="text" id="lessonTitleInput" placeholder="VD: Chú cừu Shaun the Sheep & Đèn 3D" />
+          </div>
+          <div style="margin-bottom:10px;">
+            <label style="font-weight:800; font-size:14px; display:block; margin-bottom:4px;">Nội dung & Mục tiêu quan sát *</label>
+            <textarea id="lessonDescInput" rows="3" placeholder="VD: Quan sát đặc điểm nhân vật, vẽ tranh sáng tạo bối cảnh và tạo hình đèn thủ công 3D..."></textarea>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label style="font-weight:800; font-size:14px; display:block; margin-bottom:4px;">Kỹ thuật mỹ thuật trọng tâm</label>
+            <div style="display:flex; gap:6px;">
+              <input type="text" id="lessonTechInput" placeholder="Nhập kỹ thuật rồi bấm Thêm..." />
+              <button type="button" id="btnAddTechTag" class="sago-btn" style="background:var(--teal); color:#fff; white-space:nowrap;">Thêm</button>
+            </div>
+            <div id="currentTechTags" style="margin-top:8px;"></div>
+            <div style="margin-top:8px;">
+              <span style="font-size:12px; font-weight:700; color:#5A5563; display:block; margin-bottom:4px;">Gợi ý nhanh:</span>
+              <div id="quickTechSuggestions"></div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:12px;">
+            <button type="button" id="btnSaveLesson" class="sago-btn" style="background:var(--green); color:#fff; flex:1;">💾 Lưu bài học</button>
+            <button type="button" id="btnCancelLessonForm" class="sago-btn" style="background:#EEEEEE;">Hủy</button>
+          </div>
+        </div>
+
+        <!-- Danh sách bài học -->
+        <div id="curriculumList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CÀI ĐẶT API KEY -->
+  <div id="apiKeyModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="font-size:20px;">🔑 Cài đặt Gemini API Key</h3>
+        <button type="button" id="btnCloseKeyModal" style="background:#EEE; border-radius:50%; width:32px; height:32px; padding:0; box-shadow:none;">✕</button>
+      </div>
+      <p style="font-size:13.5px; color:#4A4552; margin:0 0 12px; line-height:1.45;">
+        Dán khóa Gemini API của cô (bắt đầu bằng <strong>AQ...</strong> hoặc <strong>AIza...</strong>). Khóa chỉ lưu riêng trên trình duyệt điện thoại của cô, hoàn toàn bảo mật.
+      </p>
+      <div style="position:relative; margin-bottom:10px;">
+        <input type="password" id="apiKeyInput" placeholder="Dán khóa API vào đây..." style="padding-right:70px;" />
+        <button type="button" id="btnToggleKeyVisibility" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); border-radius:12px; padding:4px 10px; font-size:12px; background:var(--yellow); box-shadow:none;">Hiện</button>
+      </div>
+      <div style="font-size:12.5px; margin-bottom:14px;">
+        Chưa có khóa? <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#0066CC; font-weight:800;">Lấy miễn phí tại Google AI Studio ↗</a>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="btnSaveApiKey" class="sago-btn" style="background:var(--green); color:#fff; flex:1;">💾 Lưu khóa</button>
+        <button type="button" id="btnDeleteApiKey" class="sago-btn" style="background:#FFE5E8; color:#B00020;">Xóa</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (function() {
+      const STORAGE_KEYS = {
+        LESSONS: 'noljak_lessons_v4',
+        TOPIC_HISTORY: 'noljak_topic_history_v4',
+        API_KEY: 'noljak_gemini_api_key_v1'
+      };
+
+      const DEFAULT_LESSONS = [
+        {
+          id: 'lesson-1',
+          title: 'Quan sát Lông công rực rỡ',
+          description: 'Quan sát cấu trúc sợi lông công, họa tiết mắt công nhiều lớp màu và thực hành phối màu chuyển sắc kết hợp nét phẩy cọ mềm mại.',
+          techniques: ['Quan sát chi tiết', 'Phẩy cọ', 'Phối màu chuyển sắc']
+        },
+        {
+          id: 'lesson-2',
+          title: 'Chú cừu Shaun the Sheep & Đèn 3D',
+          description: 'Quan sát đặc điểm nhân vật Shaun the Sheep, vẽ tranh sáng tạo câu chuyện bối cảnh riêng và làm chiếc đèn trang trí 3D từ bông và vật liệu thủ công.',
+          techniques: ['Quan sát nhân vật', 'Tạo hình 3D', 'Cắt dán thủ công']
+        },
+        {
+          id: 'lesson-3',
+          title: 'Khu rừng sắc màu diệu kỳ',
+          description: 'Khám phá tầng tán cây, chiều sâu không gian rừng nhiệt đới và kết hợp kỹ thuật chấm màu, in họa tiết tạo bề mặt sinh động.',
+          techniques: ['Bố cục tầng lớp', 'Chấm màu', 'In họa tiết']
+        },
+        {
+          id: 'lesson-4',
+          title: 'Thiệp nổi Pop-up sáng tạo',
+          description: 'Thiết kế bố cục không gian mở khi gập mở giấy, thực hành cắt gấp cơ cấu nổi 3D và trang trí chi tiết sinh động.',
+          techniques: ['Cắt dán', 'Gấp nổi Pop-up', 'Trang trí chi tiết']
+        }
+      ];
+
+      const QUICK_TECHS = ['Phẩy cọ', 'Chấm màu', 'Cắt dán', 'Tạo hình 3D', 'Phối màu chuyển sắc', 'Quan sát chi tiết', 'Đắp nổi', 'In họa tiết'];
+
+      let lessons = [];
+      let topicHistory = [];
+      let selectedLessonId = '';
+      let reviewMode = 'single'; // 'single' | 'multi'
+      let students = [];
+      let draftTechs = [];
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function loadState() {
+        try {
+          const savedLessons = JSON.parse(localStorage.getItem(STORAGE_KEYS.LESSONS) || 'null');
+          lessons = Array.isArray(savedLessons) && savedLessons.length ? savedLessons : JSON.parse(JSON.stringify(DEFAULT_LESSONS));
+        } catch (e) {
+          lessons = JSON.parse(JSON.stringify(DEFAULT_LESSONS));
+        }
+        try {
+          const savedHist = JSON.parse(localStorage.getItem(STORAGE_KEYS.TOPIC_HISTORY) || '[]');
+          topicHistory = Array.isArray(savedHist) ? savedHist : [];
+        } catch (e) {
+          topicHistory = [];
+        }
+        selectedLessonId = lessons[0]?.id || '';
+        students = [createEmptyStudent()];
+      }
+
+      function saveLessons() {
+        try { localStorage.setItem(STORAGE_KEYS.LESSONS, JSON.stringify(lessons)); } catch (e) {}
+      }
+
+      function saveTopicHistory() {
+        try { localStorage.setItem(STORAGE_KEYS.TOPIC_HISTORY, JSON.stringify(topicHistory)); } catch (e) {}
+      }
+
+      function getApiKey() {
+        try {
+          const k = localStorage.getItem(STORAGE_KEYS.API_KEY);
+          if (k && k.trim()) return k.trim();
+        } catch (e) {}
+        return (typeof window.__GEMINI_API_KEY__ === 'string' ? window.__GEMINI_API_KEY__ : '');
+      }
+
+      function updateKeyBadge() {
+        const btn = document.getElementById('btnOpenKeyModal');
+        const key = getApiKey();
+        if (key) {
+          btn.textContent = '✅ Đã có API Key';
+          btn.style.background = '#C8F7C5';
+        } else {
+          btn.textContent = '🔑 Cài đặt API Key';
+          btn.style.background = '#FFE8A3';
+        }
+      }
+
+      function createEmptyStudent() {
+        return {
+          id: 'stu-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          name: '',
+          note: '',
+          images: [], // { dataUrl, base64, mimeType }
+          resultText: ''
+        };
+      }
+
+      // Navigation
+      function switchTab(tab) {
+        const views = { review: 'viewReview', topic: 'viewTopic', curriculum: 'viewCurriculum' };
+        const btns = { review: 'tabBtnReview', topic: 'tabBtnTopic', curriculum: 'tabBtnCurriculum' };
+        const activeClasses = { review: 'active-review', topic: 'active-topic', curriculum: 'active-curriculum' };
+        Object.keys(views).forEach(k => {
+          document.getElementById(views[k]).classList.toggle('hidden', k !== tab);
+          const b = document.getElementById(btns[k]);
+          b.classList.remove('active-review', 'active-topic', 'active-curriculum');
+          if (k === tab) b.classList.add(activeClasses[k]);
+        });
+        if (tab === 'curriculum') renderCurriculumList();
+        if (tab === 'topic') renderTopicHistory();
+      }
+
+      // Render lesson selectors
+      function renderLessonSelectors() {
+        const revSel = document.getElementById('reviewLessonSelect');
+        const topSel = document.getElementById('topicLessonSelect');
+        const optionsHtml = lessons.map(l => `<option value="${l.id}">${escapeHtml(l.title)}</option>`).join('');
+        revSel.innerHTML = optionsHtml;
+        topSel.innerHTML = optionsHtml;
+        if (!lessons.some(l => l.id === selectedLessonId) && lessons.length) {
+          selectedLessonId = lessons[0].id;
+        }
+        revSel.value = selectedLessonId;
+        topSel.value = selectedLessonId;
+        document.getElementById('currCountBadge').textContent = lessons.length;
+        updateLessonPreviews();
+      }
+
+      function updateLessonPreviews() {
+        const lesson = lessons.find(l => l.id === selectedLessonId);
+        const revPrev = document.getElementById('selectedLessonPreview');
+        const topPrev = document.getElementById('topicLessonInfo');
+        if (!lesson) {
+          revPrev.innerHTML = '';
+          topPrev.innerHTML = '';
+          return;
+        }
+        const techs = (lesson.techniques || []).map(t => `<span class="tech-chip">${escapeHtml(t)}</span>`).join('');
+        const html = `<div>${escapeHtml(lesson.description)}</div><div style="margin-top:6px;">${techs}</div>`;
+        revPrev.innerHTML = html;
+        topPrev.innerHTML = html;
+      }
+
+      // Students rendering
+      function renderStudents() {
+        const container = document.getElementById('studentsContainer');
+        const listToRender = reviewMode === 'single' ? [students[0]] : students;
+        container.innerHTML = listToRender.map((stu, idx) => {
+          const photosHtml = stu.images.map((img, pIdx) => `
+            <div class="photo-item">
+              <img src="${img.dataUrl}" alt="Tác phẩm ${pIdx + 1}" />
+              <span class="photo-tag">Tác phẩm ${pIdx + 1}</span>
+              <button type="button" class="photo-del" data-action="del-photo" data-stu="${stu.id}" data-pidx="${pIdx}">✕</button>
+            </div>
+          `).join('');
+
+          return `
+            <div class="sago-subbox" style="background:#FFFFFF; margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span class="badge-pill" style="background:var(--yellow);">🌟 ${reviewMode === 'multi' ? 'Bé #' + (idx + 1) : 'Thông tin bài của con'}</span>
+                ${reviewMode === 'multi' && students.length > 1 ? `<button type="button" data-action="remove-student" data-stu="${stu.id}" style="background:#FFE5E8; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:800; box-shadow:none;">Xóa bé</button>` : ''}
+              </div>
+
+              <div style="margin-bottom:10px;">
+                <label style="font-weight:800; font-size:14px; display:block; margin-bottom:4px;">Tên của con</label>
+                <input type="text" data-action="stu-name" data-stu="${stu.id}" value="${escapeAttr(stu.name)}" placeholder="VD: Xoài, Minh Anh, Bảo An..." />
+              </div>
+
+              <div style="margin-bottom:10px;">
+                <label style="font-weight:800; font-size:14px; display:block; margin-bottom:4px;">Ảnh tác phẩm (chọn được nhiều ảnh)</label>
+                <label class="upload-zone" style="display:block;">
+                  <input type="file" accept="image/*" multiple data-action="upload-photos" data-stu="${stu.id}" style="display:none;" />
+                  <div style="font-size:26px;">📸</div>
+                  <div style="font-weight:800; font-size:14px;">${stu.images.length ? '+ Thêm ảnh tiếp cho con' : 'Chạm để chọn hoặc chụp ảnh bài làm'}</div>
+                  <div style="font-size:12px; color:#6B6675;">Hỗ trợ tải nhiều tác phẩm trong 1 buổi</div>
+                </label>
+                ${stu.images.length ? `<div class="photo-grid">${photosHtml}</div>` : ''}
+              </div>
+
+              <div>
+                <label style="font-weight:800; font-size:14px; display:block; margin-bottom:4px;">Ghi chú quan sát của cô tại lớp (tùy chọn)</label>
+                <input type="text" data-action="stu-note" data-stu="${stu.id}" value="${escapeAttr(stu.note)}" placeholder="VD: Con tự xây dựng câu chuyện cừu đi biển, gắn đèn rất tỉ mỉ..." />
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('btnGenerateReviews').innerHTML =
+          reviewMode === 'multi'
+            ? `<span>🎨 Tạo nhận xét cho cả lớp (${students.length} bé)</span>`
+            : `<span>🎨 Tạo nhận xét</span>`;
+      }
+
+      // Compress image helper
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = function(ev) {
+            const img = new Image();
+            img.onload = function() {
+              const maxDim = 1024;
+              let w = img.width, h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                else { w = Math.round(w * maxDim / h); h = maxDim; }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w; canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+              const base64 = dataUrl.split(',')[1];
+              resolve({ dataUrl, base64, mimeType: 'image/jpeg' });
+            };
+            img.onerror = reject;
+            img.src = ev.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // Normalize review text strictly as requested
+      function formatReviewParagraph(rawText, studentName) {
+        const displayName = (studentName || '').trim() || 'Con';
+        let text = (rawText || '').replace(/?
++/g, ' ').replace(/\s+/g, ' ').trim();
+        text = text.replace(/^["'“”]+|["'“”]+$/g, '').trim();
+        // Remove leading name/greeting if AI included it
+        text = text.replace(/^(chào ba mẹ[^.!?]*[.!?]\s*)/i, '');
+        text = text.replace(new RegExp('^' + escapeRegExp(displayName) + '\s*:\s*', 'i'), '');
+        text = text.replace(/^con\s*:\s*/i, '');
+        // Remove dry lesson code/name phrasing if present in opening sentence
+        text = text.replace(/\s*thông qua bài học[^.,!?]*/gi, '');
+        if (!/^(trong buổi học hôm nay|hôm nay)/i.test(text)) {
+          text = 'Trong buổi học hôm nay con ' + text.charAt(0).toLowerCase() + text.slice(1);
+        }
+        return `${displayName}: ${text}`;
+      }
+
+      async function callGeminiAPI(parts, systemInstruction) {
+        const apiKey = getApiKey();
+        if (!apiKey) {
+          openKeyModal();
+          throw new Error('Vui lòng nhập Gemini API Key để sử dụng tính năng AI.');
+        }
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const payload = {
+          contents: [{ role: 'user', parts }],
+          generationConfig: { temperature: 0.75 }
+        };
+        if (systemInstruction) {
+          payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+        }
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const msg = data?.error?.message || 'Lỗi kết nối Gemini API. Kiểm tra lại API Key.';
+          throw new Error(msg);
+        }
+        const out = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+        if (!out.trim()) throw new Error('AI chưa trả về nội dung, cô thử lại nhé.');
+        return out.trim();
+      }
+
+      async function generateSingleStudentReview(student, lesson) {
+        const sysPrompt = `Bạn là trợ lý sư phạm chuyên nghiệp của lớp mỹ thuật sáng tạo Noljak. Hãy viết nhận xét tác phẩm của học sinh để giáo viên gửi trực tiếp cho phụ huynh qua tin nhắn.
+QUY TẮC BẮT BUỘC:
+1. Xưng là "cô", gọi học sinh là "con".
+2. Viết thành MỘT ĐOẠN VĂN LIỀN MẠCH DUY NHẤT, tuyệt đối KHÔNG xuống dòng, KHÔNG gạch đầu dòng, KHÔNG có câu chào phụ huynh mở đầu.
+3. Mở đầu bằng cụm "Trong buổi học hôm nay con..." (KHÔNG nhắc tên hay mã bài học một cách khô cứng như "thông qua bài học A2", hãy lồng ghép tự nhiên chủ đề bài học vào câu chuyện sáng tạo của con).
+4. Giọng văn kể chuyện khách quan, chân thành, khích lệ: mô tả cụ thể khả năng quan sát, ý tưởng câu chuyện riêng, cách sắp xếp bố cục, phối hợp màu sắc và các kỹ thuật thủ công/vẽ có trong ảnh (như phẩy cọ, chấm màu, cắt dán, tạo hình 3D...). Tránh các cụm từ sáo rỗng, phô trương như "Cô rất ấn tượng với...".
+5. Kết đoạn bằng lời động viên nhẹ nhàng giúp con duy trì thói quen quan sát và sáng tạo trong các buổi học tới.`;
+
+        const userPrompt = `Thông tin buổi học mỹ thuật sáng tạo Noljak:
+- Tên bé: ${student.name.trim() || 'Con'}
+- Nội dung & mục tiêu bài học: ${lesson.title} — ${lesson.description}
+- Kỹ thuật trọng tâm: ${(lesson.techniques || []).join(', ')}
+- Ghi chú quan sát của cô tại lớp: ${student.note.trim() || 'Không có ghi chú thêm'}
+- Số lượng ảnh tác phẩm đính kèm: ${student.images.length} ảnh. Hãy quan sát kỹ tất cả các ảnh đính kèm và tổng hợp thành một đoạn văn nhận xét liền mạch.`;
+
+        const parts = [{ text: userPrompt }];
+        student.images.forEach(img => {
+          parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
+        });
+
+        const raw = await callGeminiAPI(parts, sysPrompt);
+        return formatReviewParagraph(raw, student.name);
+      }
+
+      async function handleGenerateReviews() {
+        const lesson = lessons.find(l => l.id === selectedLessonId);
+        if (!lesson) return showToast('Cô hãy chọn một bài học trước nhé!');
+        const activeList = reviewMode === 'single' ? [students[0]] : students;
+        const validStudents = activeList.filter(s => s.images.length > 0);
+        if (!validStudents.length) {
+          return showToast('Cô hãy tải lên ít nhất 1 ảnh bài làm của con nhé!');
+        }
+
+        const btn = document.getElementById('btnGenerateReviews');
+        const oldHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span><span>Đang phân tích tác phẩm...</span>`;
+
+        try {
+          for (let i = 0; i < validStudents.length; i++) {
+            const stu = validStudents[i];
+            if (validStudents.length > 1) {
+              btn.innerHTML = `<span class="spinner"></span><span>Đang nhận xét bé ${i + 1}/${validStudents.length}...</span>`;
+            }
+            stu.resultText = await generateSingleStudentReview(stu, lesson);
+          }
+          renderReviewResults();
+          document.getElementById('reviewResultsSection').classList.remove('hidden');
+          document.getElementById('reviewResultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          showToast('Đã tạo nhận xét xong!');
+        } catch (err) {
+          showToast(err.message || 'Có lỗi xảy ra khi tạo nhận xét.');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = oldHtml;
+        }
+      }
+
+      function renderReviewResults() {
+        const activeList = (reviewMode === 'single' ? [students[0]] : students).filter(s => s.resultText);
+        const listEl = document.getElementById('reviewResultsList');
+        document.getElementById('btnCopyAllReviews').classList.toggle('hidden', activeList.length <= 1);
+
+        listEl.innerHTML = activeList.map(stu => `
+          <div class="sago-subbox" style="background:#FFFFFF;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="badge-pill" style="background:#D8F3DC;">🌟 ${escapeHtml(stu.name.trim() || 'Con')}</span>
+              <button type="button" data-action="regen-one" data-stu="${stu.id}" style="background:#FFF8E7; border-radius:999px; padding:4px 10px; font-size:12px; font-weight:800; box-shadow:none;">🔄 Tạo lại</button>
+            </div>
+            <textarea rows="6" data-action="edit-result" data-stu="${stu.id}">${escapeHtml(stu.resultText)}</textarea>
+            <button type="button" data-action="copy-one" data-stu="${stu.id}" class="sago-btn sago-btn-lg" style="background:var(--green); color:#FFFFFF; margin-top:10px;">
+              <span>📋 Sao chép gửi phụ huynh</span>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      function resetReviewWorkspace() {
+        students = [createEmptyStudent()];
+        renderStudents();
+        document.getElementById('reviewResultsList').innerHTML = '';
+        document.getElementById('reviewResultsSection').classList.add('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('Đã làm mới để nhận xét đợt mới!');
+      }
+
+      // Topic generation
+      async function handleGenerateTopic() {
+        const lesson = lessons.find(l => l.id === selectedLessonId);
+        if (!lesson) return showToast('Cô hãy chọn một bài học!');
+        const extraNote = document.getElementById('topicExtraNote').value.trim();
+
+        const btn = document.getElementById('btnGenerateTopic');
+        const oldHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner" style="border-color:#fff; border-top-color:transparent;"></span><span>Đang viết Topic mới...</span>`;
+
+        const pastTitles = topicHistory.slice(-15).map(h => h.title).join(' | ');
+        const sysPrompt = `Bạn là người viết nội dung truyền thông giáo dục cho website của hệ thống mỹ thuật sáng tạo Noljak Việt Thương.
+Hãy viết một bài Topic giới thiệu buổi học theo đúng cấu trúc và văn phong chuẩn mực sau:
+- Dòng 1: Tiêu đề bài viết ngắn gọn, tự nhiên, gợi hình ảnh hoạt động sáng tạo của bé (VD: "Cùng vẽ chú cừu đáng yêu và làm đèn trang trí 3D"). Tuyệt đối KHÔNG dùng ký tự # hay ngoặc kép ở tiêu đề.
+- Tiếp theo là đúng 4 đoạn văn xuôi liền mạch, mạch lạc, văn phong ấm áp, giáo dục và tự nhiên:
+  + Đoạn 1: Giới thiệu nhân vật/đối tượng chính của bài học và trải nghiệm quan sát, làm quen tại lớp mỹ thuật sáng tạo Noljak.
+  + Đoạn 2: Mô tả hoạt động hội họa/vẽ tranh — cách bé chú ý đến đặc điểm nổi bật, lựa chọn màu sắc và sáng tạo bối cảnh, câu chuyện riêng.
+  + Đoạn 3: Mô tả hoạt động tạo hình/thủ công tiếp nối — cách bé thực hành các kỹ thuật, kết hợp vật liệu và chi tiết để hoàn thiện sản phẩm sinh động.
+  + Đoạn 4: Đúc kết giá trị phát triển tư duy quan sát, tạo hình không gian, sự khéo léo và dấu ấn cá nhân qua sản phẩm của bé.
+QUY TẮC NGHIÊM NGẶT:
+- Không dùng tiêu đề mục con, không đánh số, không dùng gạch đầu dòng hay ký hiệu markdown (*, #, -).
+- Mỗi lần viết phải chọn góc khai thác và cách đặt tiêu đề KHÁC BIỆT hoàn toàn so với các bài đã viết trước đây.`;
+
+        const userPrompt = `Bài học: ${lesson.title}
+Nội dung & mục tiêu: ${lesson.description}
+Kỹ thuật thực hành: ${(lesson.techniques || []).join(', ')}
+Điểm nhấn lớp học thêm: ${extraNote || 'Không có'}
+Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh trùng lặp ý và từ ngữ): ${pastTitles || 'Chưa có'}`;
+
+        try {
+          let raw = await callGeminiAPI([{ text: userPrompt }], sysPrompt);
+          raw = raw.replace(/^#+\s*/gm, '').replace(/\*\*/g, '').trim();
+          const lines = raw.split(/
++/).map(l => l.trim()).filter(Boolean);
+          const generatedTitle = lines[0] || lesson.title;
+          const formatted = lines.join('
+
+');
+
+          document.getElementById('topicResultText').value = formatted;
+          document.getElementById('topicOutputBox').classList.remove('hidden');
+
+          topicHistory.push({ title: generatedTitle, lessonId: lesson.id, date: new Date().toLocaleDateString('vi-VN') });
+          saveTopicHistory();
+          renderTopicHistory();
+          showToast('Đã tạo Topic mới không trùng lặp!');
+        } catch (err) {
+          showToast(err.message || 'Không thể tạo Topic lúc này.');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = oldHtml;
+        }
+      }
+
+      function renderTopicHistory() {
+        const sec = document.getElementById('topicHistorySection');
+        const list = document.getElementById('topicHistoryList');
+        if (!topicHistory.length) {
+          sec.classList.add('hidden');
+          return;
+        }
+        sec.classList.remove('hidden');
+        list.innerHTML = topicHistory.slice().reverse().slice(0, 10).map(item =>
+          `<li style="margin-bottom:4px;"><strong>${escapeHtml(item.title)}</strong> <span style="font-size:11px;">(${item.date})</span></li>`
+        ).join('');
+      }
+
+      // Curriculum management
+      function renderCurriculumList() {
+        const container = document.getElementById('curriculumList');
+        container.innerHTML = lessons.map(lesson => {
+          const techs = (lesson.techniques || []).map(t => `<span class="tech-chip">${escapeHtml(t)}</span>`).join('');
+          return `
+            <div class="sago-subbox" style="background:#FFFFFF;" data-lesson-card="${lesson.id}">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <h3 style="font-size:18px; color:var(--ink);">${escapeHtml(lesson.title)}</h3>
+                <div style="display:flex; gap:6px; flex-shrink:0;">
+                  <button type="button" data-action="edit-lesson" data-id="${lesson.id}" style="background:var(--yellow); border-radius:12px; padding:4px 10px; font-size:12px; font-weight:800; box-shadow:none;">Sửa</button>
+                  <button type="button" data-action="ask-del-lesson" data-id="${lesson.id}" style="background:#FFE5E8; border-radius:12px; padding:4px 10px; font-size:12px; font-weight:800; box-shadow:none;">Xóa</button>
+                </div>
+              </div>
+              <p style="margin:6px 0 8px; font-size:13.5px; color:#4A4552; line-height:1.45;">${escapeHtml(lesson.description)}</p>
+              <div style="margin-bottom:10px;">${techs}</div>
+              <button type="button" data-action="use-lesson" data-id="${lesson.id}" class="sago-btn" style="background:var(--mint); font-size:13px; padding:6px 14px;">
+                <span>Dùng để nhận xét →</span>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function openLessonForm(lessonToEdit) {
+        const box = document.getElementById('lessonFormBox');
+        box.classList.remove('hidden');
+        if (lessonToEdit) {
+          document.getElementById('lessonFormTitle').textContent = 'Chỉnh sửa bài học';
+          document.getElementById('editingLessonId').value = lessonToEdit.id;
+          document.getElementById('lessonTitleInput').value = lessonToEdit.title;
+          document.getElementById('lessonDescInput').value = lessonToEdit.description;
+          draftTechs = [...(lessonToEdit.techniques || [])];
+        } else {
+          document.getElementById('lessonFormTitle').textContent = 'Thêm bài học mới';
+          document.getElementById('editingLessonId').value = '';
+          document.getElementById('lessonTitleInput').value = '';
+          document.getElementById('lessonDescInput').value = '';
+          draftTechs = [];
+        }
+        document.getElementById('lessonTechInput').value = '';
+        renderDraftTechs();
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function renderDraftTechs() {
+        document.getElementById('currentTechTags').innerHTML = draftTechs.map((t, i) => `
+          <span class="tech-chip" style="background:var(--yellow);">
+            ${escapeHtml(t)}
+            <button type="button" data-action="remove-draft-tech" data-idx="${i}" style="background:none; border:none; box-shadow:none; padding:0 0 0 4px; font-weight:800;">✕</button>
+          </span>
+        `).join('');
+
+        document.getElementById('quickTechSuggestions').innerHTML = QUICK_TECHS.map(t => `
+          <button type="button" class="quick-tag" data-action="add-quick-tech" data-tech="${escapeAttr(t)}" style="margin:2px;">+ ${escapeHtml(t)}</button>
+        `).join('');
+      }
+
+      function handleSaveLesson() {
+        const title = document.getElementById('lessonTitleInput').value.trim();
+        const description = document.getElementById('lessonDescInput').value.trim();
+        if (!title) return showToast('Cô hãy nhập tên bài học nhé!');
+        if (!description) return showToast('Cô hãy nhập nội dung & mục tiêu bài học!');
+
+        const editId = document.getElementById('editingLessonId').value;
+        if (editId) {
+          const idx = lessons.findIndex(l => l.id === editId);
+          if (idx !== -1) {
+            lessons[idx] = { ...lessons[idx], title, description, techniques: [...draftTechs] };
+            selectedLessonId = editId;
+          }
+          showToast('Đã cập nhật bài học!');
+        } else {
+          const newLesson = {
+            id: 'lesson-' + Date.now(),
+            title,
+            description,
+            techniques: [...draftTechs]
+          };
+          lessons.unshift(newLesson);
+          selectedLessonId = newLesson.id;
+          showToast('Đã thêm bài học mới vào giáo trình!');
+        }
+        saveLessons();
+        renderLessonSelectors();
+        renderCurriculumList();
+        document.getElementById('lessonFormBox').classList.add('hidden');
+      }
+
+      // API Key Modal
+      function openKeyModal() {
+        document.getElementById('apiKeyInput').value = getApiKey();
+        document.getElementById('apiKeyInput').type = 'password';
+        document.getElementById('btnToggleKeyVisibility').textContent = 'Hiện';
+        document.getElementById('apiKeyModal').classList.remove('hidden');
+      }
+
+      function closeKeyModal() {
+        document.getElementById('apiKeyModal').classList.add('hidden');
+      }
+
+      // Clipboard helper
+      async function copyTextSafe(text, successMsg) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          showToast(successMsg || 'Đã sao chép!');
+        } catch (e) {
+          showToast('Không thể tự động sao chép, cô chạm giữ để copy nhé.');
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+      function escapeAttr(str) {
+        return escapeHtml(str).replace(/'/g, '&#39;');
+      }
+      function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\]/g, '\$&');
+      }
+
+      // Event listeners setup
+      function initEvents() {
+        document.getElementById('tabBtnReview').addEventListener('click', () => switchTab('review'));
+        document.getElementById('tabBtnTopic').addEventListener('click', () => switchTab('topic'));
+        document.getElementById('tabBtnCurriculum').addEventListener('click', () => switchTab('curriculum'));
+
+        document.getElementById('reviewLessonSelect').addEventListener('change', e => {
+          selectedLessonId = e.target.value;
+          document.getElementById('topicLessonSelect').value = selectedLessonId;
+          updateLessonPreviews();
+        });
+        document.getElementById('topicLessonSelect').addEventListener('change', e => {
+          selectedLessonId = e.target.value;
+          document.getElementById('reviewLessonSelect').value = selectedLessonId;
+          updateLessonPreviews();
+        });
+
+        document.getElementById('btnQuickAddLesson').addEventListener('click', () => {
+          switchTab('curriculum');
+          openLessonForm(null);
+        });
+
+        document.getElementById('modeSingleBtn').addEventListener('click', () => {
+          reviewMode = 'single';
+          document.getElementById('modeSingleBtn').classList.add('active');
+          document.getElementById('modeMultiBtn').classList.remove('active');
+          document.getElementById('btnAddStudent').classList.add('hidden');
+          renderStudents();
+        });
+        document.getElementById('modeMultiBtn').addEventListener('click', () => {
+          reviewMode = 'multi';
+          document.getElementById('modeMultiBtn').classList.add('active');
+          document.getElementById('modeSingleBtn').classList.remove('active');
+          document.getElementById('btnAddStudent').classList.remove('hidden');
+          if (students.length < 2) students.push(createEmptyStudent());
+          renderStudents();
+        });
+        document.getElementById('btnAddStudent').addEventListener('click', () => {
+          students.push(createEmptyStudent());
+          renderStudents();
+        });
+
+        document.getElementById('btnGenerateReviews').addEventListener('click', handleGenerateReviews);
+        document.getElementById('btnResetReviewTop').addEventListener('click', resetReviewWorkspace);
+        document.getElementById('btnResetReviewBottom').addEventListener('click', resetReviewWorkspace);
+
+        document.getElementById('btnCopyAllReviews').addEventListener('click', () => {
+          const activeList = (reviewMode === 'single' ? [students[0]] : students).filter(s => s.resultText);
+          const combined = activeList.map(s => s.resultText.trim()).join('
+
+');
+          copyTextSafe(combined, 'Đã sao chép nhận xét của cả lớp!');
+        });
+
+        // Delegated events inside studentsContainer
+        const stuContainer = document.getElementById('studentsContainer');
+        stuContainer.addEventListener('input', e => {
+          const act = e.target.dataset.action;
+          const id = e.target.dataset.stu;
+          const stu = students.find(s => s.id === id);
+          if (!stu) return;
+          if (act === 'stu-name') stu.name = e.target.value;
+          if (act === 'stu-note') stu.note = e.target.value;
+        });
+
+        stuContainer.addEventListener('change', async e => {
+          if (e.target.dataset.action === 'upload-photos') {
+            const id = e.target.dataset.stu;
+            const stu = students.find(s => s.id === id);
+            const files = Array.from(e.target.files || []);
+            if (!stu || !files.length) return;
+            showToast('Đang tải ảnh...');
+            for (const f of files) {
+              try {
+                const compressed = await compressImageFile(f);
+                stu.images.push(compressed);
+              } catch (err) {}
+            }
+            renderStudents();
+          }
+        });
+
+        stuContainer.addEventListener('click', e => {
+          const btn = e.target.closest('button');
+          if (!btn) return;
+          const act = btn.dataset.action;
+          const id = btn.dataset.stu;
+          if (act === 'del-photo') {
+            const pIdx = Number(btn.dataset.pidx);
+            const stu = students.find(s => s.id === id);
+            if (stu) { stu.images.splice(pIdx, 1); renderStudents(); }
+          } else if (act === 'remove-student') {
+            students = students.filter(s => s.id !== id);
+            if (!students.length) students.push(createEmptyStudent());
+            renderStudents();
+          }
+        });
+
+        // Delegated events inside reviewResultsList
+        const resList = document.getElementById('reviewResultsList');
+        resList.addEventListener('input', e => {
+          if (e.target.dataset.action === 'edit-result') {
+            const stu = students.find(s => s.id === e.target.dataset.stu);
+            if (stu) stu.resultText = e.target.value;
+          }
+        });
+        resList.addEventListener('click', async e => {
+          const btn = e.target.closest('button');
+          if (!btn) return;
+          const act = btn.dataset.action;
+          const stu = students.find(s => s.id === btn.dataset.stu);
+          if (!stu) return;
+          if (act === 'copy-one') {
+            copyTextSafe(stu.resultText, `Đã sao chép nhận xét của ${stu.name.trim() || 'con'}!`);
+          } else if (act === 'regen-one') {
+            const lesson = lessons.find(l => l.id === selectedLessonId);
+            if (!lesson) return;
+            btn.disabled = true;
+            btn.textContent = 'Đang tạo lại...';
+            try {
+              stu.resultText = await generateSingleStudentReview(stu, lesson);
+              renderReviewResults();
+              showToast('Đã tạo lại nhận xét mới!');
+            } catch (err) {
+              showToast(err.message || 'Lỗi tạo lại.');
+              btn.disabled = false;
+              btn.textContent = '🔄 Tạo lại';
+            }
+          }
+        });
+
+        // Topic events
+        document.getElementById('btnGenerateTopic').addEventListener('click', handleGenerateTopic);
+        document.getElementById('btnCopyTopic').addEventListener('click', () => {
+          copyTextSafe(document.getElementById('topicResultText').value, 'Đã sao chép Topic!');
+        });
+        document.getElementById('btnClearTopicHistory').addEventListener('click', () => {
+          topicHistory = [];
+          saveTopicHistory();
+          renderTopicHistory();
+          showToast('Đã xóa lịch sử Topic cũ.');
+        });
+
+        // Curriculum events
+        document.getElementById('btnToggleLessonForm').addEventListener('click', () => openLessonForm(null));
+        document.getElementById('btnCancelLessonForm').addEventListener('click', () => {
+          document.getElementById('lessonFormBox').classList.add('hidden');
+        });
+        document.getElementById('btnAddTechTag').addEventListener('click', () => {
+          const inp = document.getElementById('lessonTechInput');
+          const val = inp.value.trim();
+          if (val && !draftTechs.includes(val)) {
+            draftTechs.push(val);
+            inp.value = '';
+            renderDraftTechs();
+          }
+        });
+        document.getElementById('lessonTechInput').addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('btnAddTechTag').click();
+          }
+        });
+        document.getElementById('lessonFormBox').addEventListener('click', e => {
+          const btn = e.target.closest('button');
+          if (!btn) return;
+          if (btn.dataset.action === 'remove-draft-tech') {
+            draftTechs.splice(Number(btn.dataset.idx), 1);
+            renderDraftTechs();
+          } else if (btn.dataset.action === 'add-quick-tech') {
+            const t = btn.dataset.tech;
+            if (t && !draftTechs.includes(t)) {
+              draftTechs.push(t);
+              renderDraftTechs();
+            }
+          }
+        });
+        document.getElementById('btnSaveLesson').addEventListener('click', handleSaveLesson);
+
+        document.getElementById('curriculumList').addEventListener('click', e => {
+          const btn = e.target.closest('button');
+          if (!btn) return;
+          const act = btn.dataset.action;
+          const id = btn.dataset.id;
+          if (act === 'edit-lesson') {
+            const l = lessons.find(x => x.id === id);
+            if (l) openLessonForm(l);
+          } else if (act === 'ask-del-lesson') {
+            if (lessons.length <= 1) return showToast('Cần giữ lại ít nhất 1 bài học trong giáo trình.');
+            btn.dataset.action = 'confirm-del-lesson';
+            btn.textContent = 'Bấm lần nữa để xóa';
+            btn.style.background = '#FF5964';
+            btn.style.color = '#FFFFFF';
+          } else if (act === 'confirm-del-lesson') {
+            lessons = lessons.filter(x => x.id !== id);
+            saveLessons();
+            renderLessonSelectors();
+            renderCurriculumList();
+            showToast('Đã xóa bài học.');
+          } else if (act === 'use-lesson') {
+            selectedLessonId = id;
+            renderLessonSelectors();
+            switchTab('review');
+            showToast('Đã chọn bài học để nhận xét!');
+          }
+        });
+
+        // API Key Modal events
+        document.getElementById('btnOpenKeyModal').addEventListener('click', openKeyModal);
+        document.getElementById('btnCloseKeyModal').addEventListener('click', closeKeyModal);
+        document.getElementById('btnToggleKeyVisibility').addEventListener('click', () => {
+          const inp = document.getElementById('apiKeyInput');
+          const isPwd = inp.type === 'password';
+          inp.type = isPwd ? 'text' : 'password';
+          document.getElementById('btnToggleKeyVisibility').textContent = isPwd ? 'Ẩn' : 'Hiện';
+        });
+        document.getElementById('btnSaveApiKey').addEventListener('click', () => {
+          const val = document.getElementById('apiKeyInput').value.trim();
+          if (!val) return showToast('Cô hãy dán khóa API vào ô trước khi lưu nhé!');
+          try { localStorage.setItem(STORAGE_KEYS.API_KEY, val); } catch (e) {}
+          updateKeyBadge();
+          closeKeyModal();
+          showToast('Đã lưu Khóa API thành công!');
+        });
+        document.getElementById('btnDeleteApiKey').addEventListener('click', () => {
+          try { localStorage.removeItem(STORAGE_KEYS.API_KEY); } catch (e) {}
+          document.getElementById('apiKeyInput').value = '';
+          updateKeyBadge();
+          showToast('Đã xóa Khóa API khỏi thiết bị.');
+        });
+
+        // Prevent stuck zoom on mobile blur
+        document.addEventListener('focusout', () => {
+          setTimeout(() => {
+            window.scrollTo(window.scrollX, window.scrollY);
+          }, 60);
+        });
+      }
+
+      function bootstrap() {
+        loadState();
+        updateKeyBadge();
+        renderLessonSelectors();
+        renderStudents();
+        initEvents();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootstrap);
+      } else {
+        bootstrap();
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "Trợ lý Ngao Ngao - Noljak Art Studio",
+  "short_name": "Ngao Ngao",
+  "description": "Trợ giảng siêu cấp nhận xét bài vẽ & viết Topic mỹ thuật sáng tạo Noljak",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFFDF7",
+  "theme_color": "#FFD23F",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

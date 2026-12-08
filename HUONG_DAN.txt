@@ -1,0 +1,8 @@
+HƯỚNG DẪN ĐƯA TRỢ LÝ NGAO NGAO LÊN GITHUB & LƯU ICON APP RA MÀN HÌNH CHÍNH
+
+1. Giải nén file zip này (bên trong gồm 4 tệp: index.html, manifest.json, icon-512.png, apple-touch-icon.png).
+2. Tải TOÀN BỘ 4 tệp này lên cùng thư mục gốc (root) của Repository trên GitHub rồi Commit changes.
+3. Vào Settings -> Pages -> chọn Branch 'main' -> Save để lấy đường link GitHub Pages.
+4. Khi mở đường link trên điện thoại:
+   - iPhone (Safari): Bấm nút Chia sẻ (Share) -> "Thêm vào Màn hình chính" (Add to Home Screen). Biểu tượng chú mèo họa sĩ Ngao Ngao sẽ xuất hiện như một ứng dụng độc lập.
+   - Android (Chrome): Bấm dấu ba chấm góc trên -> "Thêm vào Màn hình chính" / "Cài đặt ứng dụng".
