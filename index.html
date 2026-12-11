@@ -270,17 +270,33 @@
       align-items: center;
       justify-content: center;
     }
-    .recent-review-card {
+    .recent-batch-card {
       background: #FFFFFF;
       border: 3px solid var(--ink);
-      border-radius: 18px;
+      border-radius: 20px;
       padding: 12px 14px;
-      margin-bottom: 10px;
-      cursor: pointer;
-      transition: background-color 0.15s;
+      margin-bottom: 12px;
     }
-    .recent-review-card:active {
-      background: #FFF9E6;
+    .recent-student-item {
+      border: 2.5px solid var(--ink);
+      border-radius: 15px;
+      background: #FFFDF7;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .recent-student-toggle {
+      width: 100%;
+      background: transparent;
+      border: none;
+      box-shadow: none !important;
+      padding: 10px 12px;
+      text-align: left;
+      font-family: 'Nunito', sans-serif;
+      display: block;
+    }
+    .recent-student-toggle:active {
+      background: #FFF5D6;
+      transform: none;
     }
     .recent-review-preview {
       font-size: 13.5px;
@@ -296,12 +312,9 @@
       font-size: 14px;
       line-height: 1.55;
       color: var(--ink);
-      background: #FFFDF7;
-      border: 2.5px solid var(--ink);
-      border-radius: 14px;
-      padding: 12px;
-      margin: 10px 0 8px;
-      cursor: text;
+      background: #FFFFFF;
+      border-top: 2px dashed var(--ink);
+      padding: 10px 12px 12px;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
@@ -595,7 +608,7 @@
         }
         try {
           const savedRev = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECENT_REVIEWS) || '[]');
-          recentReviews = Array.isArray(savedRev) ? savedRev.slice(0, 5) : [];
+          recentReviews = normalizeRecentBatches(savedRev);
         } catch (e) {
           recentReviews = [];
         }
@@ -611,32 +624,78 @@
         try { localStorage.setItem(STORAGE_KEYS.TOPIC_HISTORY, JSON.stringify(topicHistory)); } catch (e) {}
       }
 
+      let currentBatchId = 'batch-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+
+      function normalizeRecentBatches(rawList) {
+        if (!Array.isArray(rawList)) return [];
+        return rawList.map(entry => {
+          // Migrate legacy single-student items into batch format seamlessly
+          if (entry && Array.isArray(entry.items)) {
+            return entry;
+          }
+          if (entry && typeof entry.text === 'string') {
+            return {
+              id: entry.id || ('batch-' + Math.random().toString(36).slice(2, 7)),
+              lessonTitle: entry.lessonTitle || '',
+              timestamp: entry.timestamp || '',
+              items: [{
+                id: entry.id || ('rev-' + Math.random().toString(36).slice(2, 7)),
+                studentName: entry.studentName || 'Con',
+                text: entry.text
+              }]
+            };
+          }
+          return null;
+        }).filter(Boolean).slice(0, 5);
+      }
+
       function saveRecentReviews() {
         try {
-          recentReviews = recentReviews.slice(0, 5);
+          recentReviews = normalizeRecentBatches(recentReviews).slice(0, 5);
           localStorage.setItem(STORAGE_KEYS.RECENT_REVIEWS, JSON.stringify(recentReviews));
         } catch (e) {}
       }
 
-      function addOrUpdateRecentReview(student, lesson, text) {
+      function addOrUpdateRecentReview(student, lesson, text, batchIdOverride) {
+        const batchId = batchIdOverride || student.batchId || currentBatchId;
+        student.batchId = batchId;
         const entryId = student.recentEntryId || ('rev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
         student.recentEntryId = entryId;
+
         const now = new Date();
         const pad = n => String(n).padStart(2, '0');
         const timestamp = `${pad(now.getHours())}:${pad(now.getMinutes())} · ${pad(now.getDate())}/${pad(now.getMonth() + 1)}`;
 
-        const existingIdx = recentReviews.findIndex(r => r.id === entryId);
-        const item = {
+        recentReviews = normalizeRecentBatches(recentReviews);
+        let batchIdx = recentReviews.findIndex(b => b.id === batchId);
+        let batch;
+        if (batchIdx !== -1) {
+          batch = recentReviews[batchIdx];
+          batch.lessonTitle = lesson ? lesson.title : batch.lessonTitle;
+          batch.timestamp = timestamp;
+          recentReviews.splice(batchIdx, 1);
+        } else {
+          batch = {
+            id: batchId,
+            lessonTitle: lesson ? lesson.title : '',
+            timestamp: timestamp,
+            items: []
+          };
+        }
+
+        const studentItem = {
           id: entryId,
           studentName: (student.name || '').trim() || 'Con',
-          lessonTitle: lesson ? lesson.title : '',
-          text: text,
-          timestamp: timestamp
+          text: text
         };
-        if (existingIdx !== -1) {
-          recentReviews.splice(existingIdx, 1);
+        const itemIdx = batch.items.findIndex(it => it.id === entryId);
+        if (itemIdx !== -1) {
+          batch.items[itemIdx] = studentItem;
+        } else {
+          batch.items.push(studentItem);
         }
-        recentReviews.unshift(item);
+
+        recentReviews.unshift(batch);
         recentReviews = recentReviews.slice(0, 5);
         saveRecentReviews();
         renderRecentReviews();
@@ -647,39 +706,66 @@
       function renderRecentReviews() {
         const sec = document.getElementById('recentReviewsSection');
         const list = document.getElementById('recentReviewsList');
+        recentReviews = normalizeRecentBatches(recentReviews);
         if (!recentReviews.length) {
           sec.classList.add('hidden');
           list.innerHTML = '';
           return;
         }
         sec.classList.remove('hidden');
-        list.innerHTML = recentReviews.map(item => {
-          const isExpanded = expandedRecentIds.has(item.id);
-          return `
-            <div class="recent-review-card" data-action="toggle-recent" data-revid="${item.id}">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                  <span class="badge-pill" style="background:var(--yellow);">🌟 ${escapeHtml(item.studentName)}</span>
-                  ${item.lessonTitle ? `<span style="font-size:12px; font-weight:700; color:#5A5563;">${escapeHtml(item.lessonTitle)}</span>` : ''}
-                </div>
-                <div style="display:flex; align-items:center; gap:6px;">
-                  <span style="font-size:11.5px; font-weight:700; color:#7A7485;">${escapeHtml(item.timestamp)}</span>
-                  <span style="font-size:12px; font-weight:800; color:var(--ink); background:#F3F4F6; border:2px solid var(--ink); border-radius:999px; padding:1px 8px;">${isExpanded ? '▲ Thu gọn' : '▼ Xem đầy đủ'}</span>
-                </div>
+        list.innerHTML = recentReviews.map(batch => {
+          const items = batch.items || [];
+          const isMultiBatch = items.length > 1;
+          const allExpanded = items.length > 0 && items.every(it => expandedRecentIds.has(it.id));
+
+          const itemsHtml = items.map(item => {
+            const isExpanded = expandedRecentIds.has(item.id);
+            return `
+              <div class="recent-student-item">
+                <button type="button" class="recent-student-toggle" data-action="toggle-recent-item" data-revid="${item.id}">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span class="badge-pill" style="background:var(--yellow);">🌟 ${escapeHtml(item.studentName)}</span>
+                    <span style="font-size:12px; font-weight:800; color:var(--ink); background:#FFFFFF; border:2px solid var(--ink); border-radius:999px; padding:2px 9px;">${isExpanded ? '▲ Thu gọn' : '▼ Chạm xem đầy đủ'}</span>
+                  </div>
+                  ${!isExpanded ? `<div class="recent-review-preview">${escapeHtml(item.text)}</div>` : ''}
+                </button>
+                ${isExpanded ? `
+                  <div class="recent-review-full">
+                    <div style="margin-bottom:10px; user-select:text;">${escapeHtml(item.text)}</div>
+                    <div style="display:flex; gap:8px;">
+                      <button type="button" data-action="copy-recent-item" data-batchid="${batch.id}" data-revid="${item.id}" class="sago-btn" style="background:var(--green); color:#FFFFFF; font-size:13px; padding:7px 12px; flex:1;">
+                        <span>📋 Sao chép</span>
+                      </button>
+                      <button type="button" data-action="load-recent-to-editor" data-batchid="${batch.id}" data-revid="${item.id}" class="sago-btn" style="background:var(--yellow); font-size:13px; padding:7px 12px;">
+                        <span>✏️ Mở sửa</span>
+                      </button>
+                    </div>
+                  </div>
+                ` : ''}
               </div>
-              ${isExpanded ? `
-                <div class="recent-review-full" data-no-toggle="true">${escapeHtml(item.text)}</div>
-                <div style="display:flex; gap:8px; margin-top:8px;">
-                  <button type="button" data-action="copy-recent" data-revid="${item.id}" class="sago-btn" style="background:var(--green); color:#FFFFFF; font-size:13px; padding:7px 14px; flex:1;">
-                    <span>📋 Sao chép nhận xét</span>
+            `;
+          }).join('');
+
+          return `
+            <div class="recent-batch-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  ${isMultiBatch ? `<span class="badge-pill" style="background:var(--mint);">👧👦 Lớp ${items.length} bé</span>` : ''}
+                  ${batch.lessonTitle ? `<span style="font-size:12.5px; font-weight:800; color:#4A4552;">📚 ${escapeHtml(batch.lessonTitle)}</span>` : ''}
+                </div>
+                <span style="font-size:11.5px; font-weight:700; color:#7A7485;">${escapeHtml(batch.timestamp)}</span>
+              </div>
+              ${itemsHtml}
+              ${isMultiBatch ? `
+                <div style="display:flex; gap:8px; margin-top:10px;">
+                  <button type="button" data-action="toggle-recent-batch" data-batchid="${batch.id}" class="sago-btn" style="background:#FFF8E7; font-size:12.5px; padding:6px 12px; flex:1;">
+                    <span>${allExpanded ? '▲ Thu gọn cả lớp' : `👀 Xem tất cả (${items.length} bé)`}</span>
                   </button>
-                  <button type="button" data-action="load-recent-to-editor" data-revid="${item.id}" class="sago-btn" style="background:var(--yellow); font-size:13px; padding:7px 12px;">
-                    <span>✏️ Mở sửa</span>
+                  <button type="button" data-action="copy-recent-batch" data-batchid="${batch.id}" class="sago-btn" style="background:var(--mint); font-size:12.5px; padding:6px 12px; flex:1;">
+                    <span>📋 Sao chép cả ${items.length} bé</span>
                   </button>
                 </div>
-              ` : `
-                <div class="recent-review-preview">${escapeHtml(item.text)}</div>
-              `}
+              ` : ''}
             </div>
           `;
         }).join('');
@@ -1059,6 +1145,7 @@ QUY TẮC BẮT BUỘC:
       }
 
       function resetReviewWorkspace() {
+        currentBatchId = 'batch-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
         students = [createEmptyStudent()];
         renderStudents();
         document.getElementById('reviewResultsList').innerHTML = '';
@@ -1361,11 +1448,14 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
             if (stu) {
               stu.resultText = e.target.value;
               if (stu.recentEntryId) {
-                const rec = recentReviews.find(r => r.id === stu.recentEntryId);
-                if (rec) {
-                  rec.text = stu.resultText;
-                  saveRecentReviews();
-                  renderRecentReviews();
+                for (const b of recentReviews) {
+                  const rec = (b.items || []).find(r => r.id === stu.recentEntryId);
+                  if (rec) {
+                    rec.text = stu.resultText;
+                    saveRecentReviews();
+                    renderRecentReviews();
+                    break;
+                  }
                 }
               }
             }
@@ -1437,43 +1527,68 @@ Danh sách các tiêu đề Topic đã viết trước đó (BẮT BUỘC tránh
           currSearchInp.focus();
         });
 
-        // Recent reviews: click card to expand/collapse, copy, or open in editor
+        // Recent reviews: tap any student item to expand/collapse, expand all in batch, copy 1 or all, or load to editor
         document.getElementById('recentReviewsList').addEventListener('click', e => {
-          if (e.target.closest('[data-no-toggle="true"]')) return;
           const btn = e.target.closest('button');
-          if (btn) {
-            const revId = btn.dataset.revid;
-            const item = recentReviews.find(r => r.id === revId);
-            if (!item) return;
-            if (btn.dataset.action === 'copy-recent') {
+          if (!btn) return;
+          const act = btn.dataset.action;
+          const revId = btn.dataset.revid;
+          const batchId = btn.dataset.batchid;
+
+          if (act === 'toggle-recent-item' && revId) {
+            if (expandedRecentIds.has(revId)) expandedRecentIds.delete(revId);
+            else expandedRecentIds.add(revId);
+            renderRecentReviews();
+          } else if (act === 'toggle-recent-batch' && batchId) {
+            const batch = recentReviews.find(b => b.id === batchId);
+            if (!batch) return;
+            const allExp = batch.items.every(it => expandedRecentIds.has(it.id));
+            batch.items.forEach(it => {
+              if (allExp) expandedRecentIds.delete(it.id);
+              else expandedRecentIds.add(it.id);
+            });
+            renderRecentReviews();
+          } else if (act === 'copy-recent-item' && batchId && revId) {
+            const batch = recentReviews.find(b => b.id === batchId);
+            const item = batch && batch.items.find(it => it.id === revId);
+            if (item) {
               copyTextSafe(item.text, `Đã sao chép nhận xét của ${item.studentName}!`);
-            } else if (btn.dataset.action === 'load-recent-to-editor') {
+            }
+          } else if (act === 'copy-recent-batch' && batchId) {
+            const batch = recentReviews.find(b => b.id === batchId);
+            if (batch && batch.items.length) {
+              const combined = batch.items.map(it => it.text.trim()).join('\n\n');
+              copyTextSafe(combined, `Đã sao chép nhận xét của cả ${batch.items.length} bé!`);
+            }
+          } else if (act === 'load-recent-to-editor' && batchId && revId) {
+            const batch = recentReviews.find(b => b.id === batchId);
+            if (!batch) return;
+            currentBatchId = batch.id;
+            if (batch.items.length > 1) {
+              reviewMode = 'multi';
+              document.getElementById('modeMultiBtn').classList.add('active');
+              document.getElementById('modeSingleBtn').classList.remove('active');
+              document.getElementById('btnAddStudent').classList.remove('hidden');
+            } else {
               reviewMode = 'single';
               document.getElementById('modeSingleBtn').classList.add('active');
               document.getElementById('modeMultiBtn').classList.remove('active');
               document.getElementById('btnAddStudent').classList.add('hidden');
-              students = [{
-                id: 'stu-' + Date.now(),
-                name: item.studentName === 'Con' ? '' : item.studentName,
-                note: '',
-                images: [],
-                resultText: item.text,
-                recentEntryId: item.id
-              }];
-              renderStudents();
-              renderReviewResults();
-              document.getElementById('reviewResultsSection').classList.remove('hidden');
-              document.getElementById('reviewResultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-              showToast('Đã mở nhận xét lên khung chỉnh sửa!');
             }
-            return;
-          }
-          const card = e.target.closest('[data-action="toggle-recent"]');
-          if (card) {
-            const revId = card.dataset.revid;
-            if (expandedRecentIds.has(revId)) expandedRecentIds.delete(revId);
-            else expandedRecentIds.add(revId);
-            renderRecentReviews();
+            students = batch.items.map(it => ({
+              id: 'stu-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              name: it.studentName === 'Con' ? '' : it.studentName,
+              note: '',
+              images: [],
+              resultText: it.text,
+              recentEntryId: it.id,
+              batchId: batch.id
+            }));
+            renderStudents();
+            renderReviewResults();
+            document.getElementById('reviewResultsSection').classList.remove('hidden');
+            document.getElementById('reviewResultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            showToast(`Đã mở lại đợt nhận xét (${batch.items.length} bé) lên khung sửa!`);
           }
         });
 
