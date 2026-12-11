@@ -361,7 +361,7 @@
           <div id="topicLessonInfo" style="margin-top:8px; font-size:13px; color:#4A4552;"></div>
 
           <label style="font-weight:800; font-size:14px; display:block; margin:12px 0 6px;">Điểm nhấn / Hoạt động nổi bật tại lớp (tùy chọn)</label>
-          <input type="text" id="topicExtraNote" placeholder="VD: Các bé hào hứng làm đèn cừu phát sáng, sáng tạo bối cảnh bãi biển..." />
+          <textarea rows="2" id="topicExtraNote" placeholder="VD: Các bé hào hứng làm đèn cừu phát sáng, sáng tạo bối cảnh bãi biển..." style="min-height:68px; line-height:1.5;"></textarea>
         </div>
 
         <button type="button" id="btnGenerateTopic" class="sago-btn sago-btn-lg" style="background:var(--teal); color:#FFFFFF;">
@@ -710,7 +710,7 @@
 
               <div>
                 <label style="font-weight:800; font-size:14px; display:block; margin-bottom:4px;">Ghi chú quan sát của cô tại lớp (tùy chọn)</label>
-                <input type="text" data-action="stu-note" data-stu="${stu.id}" value="${escapeAttr(stu.note)}" placeholder="VD: Con tự xây dựng câu chuyện cừu đi biển, gắn đèn rất tỉ mỉ..." />
+                <textarea rows="3" data-action="stu-note" data-stu="${stu.id}" placeholder="VD: - Tranh vẽ: Con tự xây dựng câu chuyện cừu đi biển...&#10;- Tạo hình 3D: Con gắn đèn rất tỉ mỉ..." style="min-height:84px; line-height:1.5; resize:vertical;">${escapeHtml(stu.note)}</textarea>
               </div>
             </div>
           `;
