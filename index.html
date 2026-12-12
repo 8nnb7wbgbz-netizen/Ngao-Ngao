@@ -933,9 +933,10 @@
           `;
         }).join('');
 
+        const readyCount = students.filter(s => s.images.length > 0).length;
         document.getElementById('btnGenerateReviews').innerHTML =
           reviewMode === 'multi'
-            ? `<span>🎨 Tạo nhận xét cho cả lớp (${students.length} bé)</span>`
+            ? `<span>🎨 Tạo nhận xét cho cả lớp (${readyCount}/${students.length} bé có ảnh)</span>`
             : `<span>🎨 Tạo nhận xét</span>`;
       }
 
@@ -946,7 +947,7 @@
           reader.onload = function(ev) {
             const img = new Image();
             img.onload = function() {
-              const maxDim = 768;
+              const maxDim = 640;
               let w = img.width, h = img.height;
               if (w > maxDim || h > maxDim) {
                 if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
@@ -956,7 +957,7 @@
               canvas.width = w; canvas.height = h;
               const ctx = canvas.getContext('2d');
               ctx.drawImage(img, 0, 0, w, h);
-              const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
               const base64 = dataUrl.split(',')[1];
               resolve({ dataUrl, base64, mimeType: 'image/jpeg' });
             };
@@ -969,43 +970,56 @@
       }
 
       function formatReviewParagraph(rawText, studentName) {
-        const displayName = (studentName || '').trim() || 'Con';
+        const rawName = (studentName || '').trim();
+        const displayName = rawName || 'Con';
         let text = (rawText || '').replace(/\r?\n+/g, ' ').replace(/\s+/g, ' ').trim();
         text = text.replace(/^["'“”]+|["'“”]+$/g, '').trim();
         text = text.replace(/^(chào ba mẹ[^.!?]*[.!?]\s*)/i, '');
         text = text.replace(new RegExp('^' + escapeRegExp(displayName) + '\\s*:\\s*', 'i'), '');
         text = text.replace(/^con\s*:\s*/i, '');
         text = text.replace(/\s*thông qua bài học[^.,!?]*/gi, '');
-        text = text.replace(/^(Trong buổi học hôm nay con)\s+trong buổi học hôm (?:nay|nhau) con\b/i, '$1');
-        text = text.replace(/^Trong buổi học hôm nhau con\b/i, 'Trong buổi học hôm nay con');
+        if (rawName) {
+          text = text.replace(new RegExp('^Trong buổi học hôm nay\\s+con\\s+' + escapeRegExp(rawName) + '\\b', 'i'), 'Trong buổi học hôm nay ' + rawName);
+        }
+        text = text.replace(/^(Trong buổi học hôm nay(?:\s+con)?)\s+trong buổi học hôm (?:nay|nhau)(?:\s+con)?\b/i, '$1');
+        text = text.replace(/^Trong buổi học hôm nhau\b/i, 'Trong buổi học hôm nay');
         if (!/^(trong buổi học hôm nay|hôm nay)/i.test(text)) {
-          text = 'Trong buổi học hôm nay con ' + text.charAt(0).toLowerCase() + text.slice(1);
+          const subjectLead = rawName ? rawName : 'con';
+          text = `Trong buổi học hôm nay ${subjectLead} ` + text.charAt(0).toLowerCase() + text.slice(1);
         }
         return `${displayName}: ${text}`;
       }
 
-      // Gọi API với timeout 16s mỗi model, tự động chuyển ngay sang model dự phòng khi gặp lỗi quá tải (high demand / 503 / 429)
+      function sleep(ms) {
+        return new Promise(r => setTimeout(r, ms));
+      }
+
+      // Gọi API tối ưu tốc độ & độ ổn định: dùng các model multimodal nhanh nhất, tự động chuyển dự phòng & retry mượt mà
       async function callGeminiAPI(parts, systemInstruction) {
         const apiKey = getApiKey();
         if (!apiKey) {
           openKeyModal();
           throw new Error('Vui lòng nhập Gemini API Key để sử dụng tính năng AI.');
         }
-        const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3-flash', 'gemini-3.5-flash'];
-        const payload = {
+        const modelsToTry = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+        const basePayload = {
           contents: [{ role: 'user', parts }],
           generationConfig: {
-            temperature: 0.75,
-            thinkingConfig: { thinkingBudget: 0 }
+            temperature: 0.72
           }
         };
         if (systemInstruction) {
-          payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+          basePayload.systemInstruction = { parts: [{ text: systemInstruction }] };
         }
         let lastErr = 'Máy chủ Google AI đang bận, cô thử lại sau vài giây nhé.';
-        for (const modelName of modelsToTry) {
+        for (let i = 0; i < modelsToTry.length; i++) {
+          const modelName = modelsToTry[i];
+          const payload = JSON.parse(JSON.stringify(basePayload));
+          if (modelName.startsWith('gemini-2.5')) {
+            payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+          }
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 16000);
+          const timeoutId = setTimeout(() => controller.abort(), 28000);
           try {
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
             const res = await fetch(url, {
@@ -1022,20 +1036,24 @@
               return out.trim();
             }
             const rawMsg = data?.error?.message || '';
-            // Nếu sai API Key thì dừng ngay không cần thử model khác
             if (/API key not valid|API_KEY_INVALID|permission denied/i.test(rawMsg)) {
               throw new Error('Khóa API Key chưa hợp lệ. Cô kiểm tra lại trong mục Cài đặt API Key nhé.');
             }
-            if (/high demand|overloaded|503|429|quota|temporarily unavailable/i.test(rawMsg) || res.status === 503 || res.status === 429) {
-              lastErr = 'Máy chủ Google đang quá tải tạm thời, cô bấm Tạo lại sau vài giây nhé.';
-            } else {
-              lastErr = rawMsg || lastErr;
+            if (res.status === 429 || /quota|rate limit/i.test(rawMsg)) {
+              lastErr = 'Vượt giới hạn tốc độ tạm thời của API miễn phí, đang tự thử lại...';
+              await sleep(1200 * (i + 1));
+              continue;
             }
-            // Tiếp tục chuyển sang model dự phòng kế tiếp ngay lập tức!
+            if (/high demand|overloaded|503|temporarily unavailable/i.test(rawMsg) || res.status === 503) {
+              lastErr = 'Máy chủ Google đang quá tải tạm thời, cô bấm Tạo lại sau vài giây nhé.';
+              await sleep(600);
+              continue;
+            }
+            lastErr = rawMsg || lastErr;
           } catch (err) {
             clearTimeout(timeoutId);
             if (err.name === 'AbortError') {
-              lastErr = 'Kết nối phản hồi chậm, đang chuyển máy chủ dự phòng...';
+              lastErr = 'Mạng phản hồi chậm, cô kiểm tra kết nối và thử lại nhé.';
               continue;
             }
             if (/Khóa API Key chưa hợp lệ/.test(err.message)) {
@@ -1048,15 +1066,23 @@
       }
 
       async function generateSingleStudentReview(student, lesson) {
-        const sysPrompt = `Bạn là trợ lý sư phạm chuyên nghiệp của lớp mỹ thuật sáng tạo Noljak. Hãy viết nhận xét tác phẩm của học sinh để giáo viên gửi trực tiếp cho phụ huynh qua tin nhắn.
+        const childName = student.name.trim() || 'con';
+        const sysPrompt = `Bạn là trợ lý sư phạm chuyên nghiệp của lớp mỹ thuật sáng tạo Noljak. Hãy viết nhận xét quá trình học và tác phẩm của học sinh để giáo viên gửi trực tiếp cho phụ huynh qua tin nhắn.
+
 QUY TẮC BẮT BUỘC:
-1. Xưng là "cô", gọi học sinh là "con".
-2. Viết thành MỘT ĐOẠN VĂN LIỀN MẠCH DUY NHẤT, tuyệt đối KHÔNG xuống dòng, KHÔNG gạch đầu dòng, KHÔNG có câu chào phụ huynh mở đầu.
-3. Mở đầu tự nhiên bằng cụm "Trong buổi học hôm nay con..." (KHÔNG lặp từ, KHÔNG nhắc tên hay mã bài học khô cứng như "thông qua bài học A2", hãy lồng ghép tự nhiên chủ đề bài học vào câu chuyện sáng tạo của con).
-4. QUAN SÁT CHÍNH XÁC HÌNH ẢNH THỰC TẾ:
-   - Phân biệt rõ đâu là phôi/hình in sẵn trên giấy (ví dụ: khung kính lúp in sẵn) và đâu là phần con tự vẽ, tô màu hoặc cắt dán thêm bên trong/xung quanh. Không viết nhầm rằng con tự vẽ phần hình in sẵn.
-   - Nhìn kỹ vị trí các chi tiết trang trí trên sản phẩm thủ công 3D (ví dụ: ngôi sao, trái tim dán trên phần kính màu hay trên viền kính) — chỉ mô tả đúng vị trí nhìn thấy trong ảnh, tuyệt đối không suy đoán sai.
-5. Giọng văn kể chuyện tự nhiên, khách quan, chân thành: dùng ngôi kể trực tiếp về hành trình sáng tạo của con ("Con đã quan sát...", "Trên trang giấy, con khéo léo kết hợp..."), hạn chế lặp cụm từ "Cô thấy con..." và tránh lời khen sáo rỗng ("Cô rất ấn tượng với...", "đôi mắt tinh anh"). Kết đoạn tự nhiên, nhẹ nhàng khi hoàn tất ý nhận xét (có thể kết bằng lời động viên ngắn gọn, gần gũi với lớp mỹ thuật sáng tạo Noljak hoặc khép lại trọn vẹn ở thành quả của con).`;
+1. Xưng là "cô", gọi học sinh là "con" (hoặc tên bé "${childName}" ở câu mở đầu).
+2. Viết thành MỘT ĐOẠN VĂN XUÔI LIỀN MẠCH DUY NHẤT (khoảng 5–6 câu, 130–175 từ), tuyệt đối KHÔNG xuống dòng, KHÔNG gạch đầu dòng, KHÔNG có câu chào phụ huynh mở đầu.
+3. CẤU TRÚC FLOW NHẬN XÉT CHUẨN NOLJAK (theo trình tự mạch lạc):
+   - Câu mở đầu: Bắt đầu bằng "Trong buổi học hôm nay ${childName} đã..." nêu bật khả năng quan sát, khám phá hoặc sự hào hứng của bé về chủ đề bài học (tuyệt đối KHÔNG ghi mã bài học như A1, B2).
+   - Hoạt động 1 (Bài tập kỹ thuật / trang vở có hình in sẵn): Phân biệt RÕ RÀNG phần phôi/hình in sẵn trên trang sách/vở ("Trên trang vở có hình in sẵn phôi...", "từ phần hình in sẵn trên trang sách") và mô tả kỹ thuật mỹ thuật con thực hành trên đó (ví dụ: thổi màu nước, phẩy cọ, chấm màu, phối sắc...). Tuyệt đối không viết nhầm rằng con tự vẽ phần hình in sẵn.
+   - Hoạt động 2 (Bài vẽ tự do / sáng tạo cá nhân): Chuyển tiếp tự nhiên ("Không dừng lại ở đó, khi chuyển sang bài vẽ tự do...", "Bên cạnh bài tập kỹ thuật, con còn tự tay vẽ...") mô tả hình dáng, màu sắc, chất liệu (sáp dầu, màu nước...) và những chi tiết riêng độc đáo mà con tự quan sát và sáng tạo thêm trong bức tranh của mình.
+   - Hoạt động 3 (Tạo hình 3D / thí nghiệm & trải nghiệm thực tế — nếu có trong ảnh, mô tả bài học hoặc ghi chú của cô): Nêu hoạt động tạo hình 3D hoặc trải nghiệm thực tế đi kèm ("Ngoài ra, con còn được tham gia tạo hình... và quan sát...").
+   - Câu kết đoạn: Lời ghi nhận ấm áp, chân thành về thái độ học tập, sự tỉ mỉ, chủ động hoặc nguồn năng lượng sáng tạo của bé trong buổi học Noljak hôm nay.
+4. QUAN SÁT TRUNG THỰC HÌNH ẢNH: Chỉ mô tả đúng màu sắc, bố cục, chi tiết thực tế nhìn thấy trong ảnh của bé và ghi chú của cô; tuyệt đối không bịa đặt chi tiết không có trong ảnh.
+
+VÍ DỤ VĂN PHONG MẪU ĐỂ THAM KHẢO:
+- Mẫu 1: "Trong buổi học hôm nay Abby đã thể hiện khả năng quan sát rất tinh tế khi nhận ra điểm khác biệt giữa núi lửa và ngọn núi thông thường là phần đỉnh núi lõm xuống để dung nham phun trào. Trên trang vở có hình in sẵn phôi thân núi lửa, con đã thực hành kỹ thuật thổi màu để tạo nên luồng dung nham sắc đỏ cam rực rỡ và bùng nổ phía trên miệng núi. Không dừng lại ở đó, khi chuyển sang bài vẽ tự do, con đã vận dụng tốt hiểu biết của mình để vẽ nên hình dáng ngọn núi màu nâu chắc chắn với phần miệng lõm rõ rệt, kết hợp dùng các nét màu sáp đỏ, cam, đan xen để diễn tả những tia dung nham đang trào ra rất sinh động. Ngoài ra, con còn được tham gia tạo hình núi lửa 3D và quan sát hiện tượng phun trào thực tế qua phản ứng giữa baking soda và nước chanh. Cô rất vui khi thấy con luôn giữ vững sự chủ động và nguồn năng lượng sáng tạo tích cực trong suốt buổi học Noljak hôm nay."
+- Mẫu 2: "Trong buổi học hôm nay Happy đã có khoảng thời gian khám phá và sáng tạo rất hào hứng về chủ đề núi lửa. Với hoạt động thực hành kỹ thuật thổi màu, từ phần thân núi lửa in sẵn trên trang sách, con khéo léo dùng lực hơi để thổi những vệt màu nước rực rỡ lan tỏa ra nhiều hướng, tạo nên hiệu ứng dòng dung nham đang phun trào vô cùng sống động. Bên cạnh bài tập kỹ thuật, con còn tự tay vẽ một bức tranh ngọn núi lửa riêng biệt đầy cá tính với sự kết hợp màu sắc đa dạng, đồng thời con rất sáng tạo khi quan sát và vẽ thêm một cái cây với phần thân nâu cao vút ngay bên cạnh núi lửa. Ngoài ra, con cũng vô cùng thích thú khi tham gia tạo hình núi lửa 3D và quan sát hiện tượng phun trào thực tế qua thí nghiệm vui với baking soda và nước chanh. Sự tỉ mỉ cùng khả năng tưởng tượng phong phú đã giúp Happy hoàn thành xuất sắc các sản phẩm nghệ thuật đầy màu sắc trong buổi học Noljak hôm nay."`;
 
         const userPrompt = `Thông tin buổi học mỹ thuật sáng tạo Noljak:
 - Tên bé: ${student.name.trim() || 'Con'}
@@ -1074,7 +1100,7 @@ QUY TẮC BẮT BUỘC:
         return formatReviewParagraph(raw, student.name);
       }
 
-      // Xử lý song song tất cả các bé cùng lúc (Promise.all) để giảm thời gian chờ từ 20-30s xuống chỉ 4-6s!
+      // Xử lý thông minh tối đa 2 bé song song mỗi nhịp để tránh nghẽn mạng/giới hạn API, đồng thời hiển thị ngay từng bé khi vừa xong!
       async function handleGenerateReviews() {
         const lesson = lessons.find(l => l.id === selectedLessonId);
         if (!lesson) return showToast('Cô hãy chọn một bài học trước nhé!');
@@ -1085,43 +1111,62 @@ QUY TẮC BẮT BUỘC:
         }
 
         const btn = document.getElementById('btnGenerateReviews');
-        const oldHtml = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = validStudents.length > 1
-          ? `<span class="spinner"></span><span>Đang nhận xét song song ${validStudents.length} bé...</span>`
-          : `<span class="spinner"></span><span>Đang phân tích tác phẩm...</span>`;
+        let completedCount = 0;
+        let successCount = 0;
+        let firstErrorMsg = '';
+
+        const updateProgressBtn = () => {
+          btn.innerHTML = validStudents.length > 1
+            ? `<span class="spinner"></span><span>Đang nhận xét (${completedCount}/${validStudents.length} bé xong)...</span>`
+            : `<span class="spinner"></span><span>Đang phân tích tác phẩm...</span>`;
+        };
+        updateProgressBtn();
 
         try {
-          const results = await Promise.allSettled(
-            validStudents.map(async stu => {
-              const text = await generateSingleStudentReview(stu, lesson);
-              stu.resultText = text;
-              addOrUpdateRecentReview(stu, lesson, text);
-              return stu;
-            })
-          );
+          const CONCURRENCY = 2;
+          let cursor = 0;
 
-          const succeeded = results.filter(r => r.status === 'fulfilled');
-          const failed = results.filter(r => r.status === 'rejected');
-
-          if (succeeded.length > 0) {
-            renderReviewResults();
-            document.getElementById('reviewResultsSection').classList.remove('hidden');
-            document.getElementById('reviewResultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          async function worker() {
+            while (cursor < validStudents.length) {
+              const idx = cursor++;
+              const stu = validStudents[idx];
+              try {
+                const text = await generateSingleStudentReview(stu, lesson);
+                stu.resultText = text;
+                addOrUpdateRecentReview(stu, lesson, text);
+                successCount++;
+                // Hiển thị ngay kết quả của bé vừa xong để cô không phải đợi cả lớp!
+                renderReviewResults();
+                const resSec = document.getElementById('reviewResultsSection');
+                if (resSec.classList.contains('hidden')) {
+                  resSec.classList.remove('hidden');
+                  resSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+              } catch (err) {
+                if (!firstErrorMsg) firstErrorMsg = err.message || 'Có lỗi xảy ra khi tạo nhận xét.';
+              } finally {
+                completedCount++;
+                updateProgressBtn();
+              }
+            }
           }
 
-          if (failed.length === 0) {
-            showToast('Đã tạo & tự động lưu nhận xét!');
-          } else if (succeeded.length > 0) {
-            showToast(`Đã xong ${succeeded.length}/${validStudents.length} bé. Cô bấm Tạo lại cho bé còn lại nhé!`, 4000);
+          const workers = Array.from({ length: Math.min(CONCURRENCY, validStudents.length) }, () => worker());
+          await Promise.all(workers);
+
+          if (successCount === validStudents.length) {
+            showToast(`Đã tạo xong & lưu nhận xét cho ${successCount} bé!`);
+          } else if (successCount > 0) {
+            showToast(`Đã xong ${successCount}/${validStudents.length} bé. Cô bấm "Tạo nhận xét" lại để hoàn tất bé còn thiếu nhé!`, 4200);
           } else {
-            throw new Error(failed[0].reason?.message || 'Có lỗi xảy ra khi tạo nhận xét.');
+            throw new Error(firstErrorMsg || 'Có lỗi xảy ra khi tạo nhận xét.');
           }
         } catch (err) {
           showToast(err.message || 'Có lỗi xảy ra khi tạo nhận xét.', 4000);
         } finally {
           btn.disabled = false;
-          btn.innerHTML = oldHtml;
+          renderStudents();
         }
       }
 
